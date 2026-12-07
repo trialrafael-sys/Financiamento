@@ -359,6 +359,37 @@ select:focus{outline:none;border-color:#1D9E75}
   </div>
   <div id="alerts"></div>
 
+  <!-- ══ 9 · COSTE DE VIVIR ALLÍ ══ -->
+  <div class="st">9 · Coste mensual de vivir allí <span class="st-sub">una vez terminada, más allá de la hipoteca</span></div>
+  <div class="card">
+    <div style="font-size:11px;font-weight:500;color:#8d8b84;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">Comunidad — Fogueres de Montsoriu</div>
+    <div class="sl"><span class="sl-l">Cuota plena <span class="mut">(trimestral)</span></span><input type="range" id="cuota-com" min="0" max="600" step="5" value="205"><span class="sl-v" id="cuota-com-o">205 €</span></div>
+    <div class="sl"><span class="sl-l">Fondo de reserva <span class="mut">(trimestral)</span></span><input type="range" id="fondo-res" min="0" max="200" step="5" value="25"><span class="sl-v" id="fondo-res-o">25 €</span></div>
+    <div class="sl"><span class="sl-l">Provisión para derramas <span class="mut">(anual)</span></span><input type="range" id="derrama" min="0" max="2000" step="50" value="400"><span class="sl-v" id="derrama-o">400 €</span></div>
+    <div class="row row-sub"><span class="rl">Total comunidad</span><span class="rv" id="com-mes">—</span></div>
+    <div class="note" id="com-note"></div>
+
+    <div style="font-size:11px;font-weight:500;color:#8d8b84;text-transform:uppercase;letter-spacing:.05em;margin:14px 0 6px;padding-top:11px;border-top:.5px solid rgba(0,0,0,.07)">Impuestos y seguro</div>
+    <div class="sl"><span class="sl-l">IBI Arbúcies <span class="mut">(anual)</span></span><input type="range" id="ibi" min="0" max="3000" step="50" value="900"><span class="sl-v" id="ibi-o">900 €</span></div>
+    <div class="sl"><span class="sl-l">Seguro de hogar <span class="mut">(anual)</span></span><input type="range" id="seguro" min="0" max="2500" step="50" value="700"><span class="sl-v" id="seguro-o">700 €</span></div>
+
+    <div style="font-size:11px;font-weight:500;color:#8d8b84;text-transform:uppercase;letter-spacing:.05em;margin:14px 0 6px;padding-top:11px;border-top:.5px solid rgba(0,0,0,.07)">Suministros y mantenimiento</div>
+    <div class="sl"><span class="sl-l">Electricidad <span class="mut">(mes)</span></span><input type="range" id="luz" min="0" max="400" step="5" value="95"><span class="sl-v" id="luz-o">95 €</span></div>
+    <div class="sl"><span class="sl-l">Agua <span class="mut">(mes)</span></span><input type="range" id="agua" min="0" max="250" step="5" value="50"><span class="sl-v" id="agua-o">50 €</span></div>
+    <div class="sl"><span class="sl-l">Internet <span class="mut">(mes)</span></span><input type="range" id="internet" min="0" max="150" step="5" value="45"><span class="sl-v" id="internet-o">45 €</span></div>
+    <div class="sl"><span class="sl-l">Mantenimiento y jardín <span class="mut">(mes)</span></span><input type="range" id="manten" min="0" max="600" step="10" value="130"><span class="sl-v" id="manten-o">130 €</span></div>
+
+    <div class="grid2" style="margin-top:14px">
+      <div class="mc"><div class="mc-l">Gastos corrientes</div><div class="mc-v" id="gc-mes">—</div></div>
+      <div class="mc"><div class="mc-l">Cuota hipoteca</div><div class="mc-v" id="gc-hip">—</div></div>
+      <div class="mc" style="background:#E1F5EE"><div class="mc-l" style="color:#0F6E56">Coste total mensual</div><div class="mc-v" style="color:#085041" id="gc-total">—</div></div>
+    </div>
+    <div class="bar-viz" id="gc-viz"></div>
+    <div class="note" id="gc-leg"></div>
+    <div class="row row-sum" style="margin-top:12px"><span class="rl">Esfuerzo sobre el neto mensual</span><span class="rv" id="gc-esfuerzo">—</span></div>
+    <div id="gc-alert"></div>
+  </div>
+
   <p class="note" style="margin-top:1.4rem">
     Importes orientativos según la propuesta técnica de Alventosa Morell Arquitectes (vigencia 3 meses desde 19/06/2026), a confirmar en el presupuesto definitivo.
     El IVA reducido del 10% aplica por el concepto de autopromoción. Plazo estimado de ejecución: 12 meses desde la licencia.
@@ -679,6 +710,47 @@ function update(){
     al += '<div class="info">Recuerda que el IVA de la obra y los honorarios técnicos no suelen entrar en la hipoteca autopromotor — por eso el aporte real es mayor que el 20% clásico.</div>';
   }
   E('alerts').innerHTML=al;
+
+  // ── 9 · Coste mensual de vivir allí ──
+  const cuotaCom=+E('cuota-com').value, fondoRes=+E('fondo-res').value, derrama=+E('derrama').value;
+  const ibi=+E('ibi').value, seguro=+E('seguro').value;
+  const luz=+E('luz').value, agua=+E('agua').value, internet=+E('internet').value, manten=+E('manten').value;
+
+  E('cuota-com-o').textContent=eur(cuotaCom);
+  E('fondo-res-o').textContent=eur(fondoRes);
+  E('derrama-o').textContent=eur(derrama);
+  E('ibi-o').textContent=eur(ibi); E('seguro-o').textContent=eur(seguro);
+  E('luz-o').textContent=eur(luz); E('agua-o').textContent=eur(agua);
+  E('internet-o').textContent=eur(internet); E('manten-o').textContent=eur(manten);
+
+  const comMes = (cuotaCom+fondoRes)*4/12 + derrama/12;
+  const impMes = (ibi+seguro)/12;
+  const sumMes = luz+agua+internet+manten;
+  const GC = comMes+impMes+sumMes;
+
+  E('com-mes').textContent=eur(comMes)+'/mes';
+  E('com-note').innerHTML='Cuota plena por parcela edificada (reparto 80-20 vigente). Se activa al terminar la obra <strong>o a los 12 meses de la licencia</strong>, lo que ocurra antes. Hoy, sin edificar, pagáis el 20%: '+eur(cuotaCom*0.2)+'/trimestre.';
+
+  E('gc-mes').textContent=eur(GC);
+  E('gc-hip').textContent=eur(cuotaReal);
+  E('gc-total').textContent=eur(GC+cuotaReal);
+
+  const gcSegs=[['#1D9E75',cuotaReal,'Hipoteca'],['#7FB2E5',comMes,'Comunidad'],['#E5A855',impMes,'IBI y seguro'],['#C9C6BD',sumMes,'Suministros']];
+  const gcTot=GC+cuotaReal;
+  E('gc-viz').innerHTML=gcSegs.map(s=>'<div class="bv-seg" style="background:'+s[0]+';width:'+(gcTot>0?s[1]/gcTot*100:0)+'%"></div>').join('');
+  E('gc-leg').innerHTML=gcSegs.map(s=>'<span style="color:'+s[0]+'">■</span> '+s[2]+' '+eur(s[1])).join(' &nbsp; ');
+
+  const esfuerzo = netoMes>0 ? (GC+cuotaReal)/netoMes*100 : 0;
+  E('gc-esfuerzo').innerHTML='<span style="color:'+(esfuerzo>45?'#D85A30':esfuerzo>38?'#BA7517':'#1D9E75')+'">'+Math.round(esfuerzo)+'% de '+eur(netoMes)+'</span>';
+
+  let ga='';
+  if(esfuerzo>45){
+    ga='<div class="warn">Con '+Math.round(esfuerzo)+'% del neto en vivienda el margen es escaso. Por debajo del 40% se vive bastante más holgado.</div>';
+  } else if(esfuerzo>38){
+    ga='<div class="info">'+Math.round(esfuerzo)+'% del neto en vivienda: asumible pero sin mucho colchón para imprevistos.</div>';
+  }
+  ga+='<div class="info" style="margin-top:.5rem">Falta por confirmar con Fincas Liza la <strong>quota de connexió d\'aigua</strong> (art. 29 de los estatutos): un canon único que la Comunidad cobra al conectar por primera vez, actualizado por IPC e independiente del alta de la suministradora. No está en el presupuesto de Alventosa.</div>';
+  E('gc-alert').innerHTML=ga;
 }
 
 // ══ Tabla editable de entradas ══
@@ -741,7 +813,8 @@ const IDS = ['terreno','terreno-libre','previos',
   'gar-on','vforzada','ratio-tas','cob-pct','base-tipo','banco-pct','uplift','ltv-max',
   'ingresos','netpct','ratio','deudas','plazo','tipo',
   'hon-prefirma','tasas-prefirma',
-  'ahorro-mes','ahorro-meses','vender','venta-precio','venta-gastos','cashout','co-importe','co-plazo'];
+  'ahorro-mes','ahorro-meses','vender','venta-precio','venta-gastos','cashout','co-importe','co-plazo',
+  'cuota-com','fondo-res','derrama','ibi','seguro','luz','agua','internet','manten'];
 
 function collect(){
   const s={};

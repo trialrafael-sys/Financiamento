@@ -713,10 +713,9 @@ let ingresos=[],deudas=[],obra=[],cash=[],chk={},nid=1;
 function seed(){
   ingresos=[
     {id:1,n:'Rafa — nómina Oatly',t:'nomina',b:60500,c:100},
-    {id:2,n:'Bianca — nómina',t:'nomina',b:18000,c:100},
+    {id:2,n:'Bianca — nómina de Rasemaeg',t:'nomina',b:25000,c:100},
     {id:3,n:'Bianca — actividad por cuenta propia',t:'autonomo',b:18000,c:100},
-    {id:4,n:'Bianca — dividendos de Brasil',t:'dividendo',b:90000,c:70},
-    {id:5,n:'Rasemaeg — dividendo del 50%',t:'dividendo',b:0,c:70}
+    {id:4,n:'Bianca — dividendos de Brasil',t:'dividendo',b:90000,c:70}
   ];
   deudas=[
     {id:1,n:'Préstamo personal',p:20000,c:441.86,tin:6.5,viva:true},
@@ -742,7 +741,8 @@ const DOCS=[
  ['Vida laboral y contrato de Rafa','Indefinido en Oatly desde 2022: antigüedad que juega a favor.'],
  ['Tres últimas nóminas','De Rafa y de Bianca.'],
  ['Modelo 100 y justificantes de los dividendos de Brasil','Es la renta que más preguntas va a generar. Llevadla documentada de origen.'],
- ['Cuentas de Rasemaeg: Modelo 200 y balance','Presentado el 25/09/2026. Beneficio de 66.774 € en el primer ejercicio.'],
+ ['Cuentas de Rasemaeg: Modelo 200 y balance','Presentado el 25/09/2026. Beneficio de 66.774 € en el primer ejercicio. Respalda la nómina de Bianca.'],
+ ['Contrato y alta en Seguridad Social de Bianca en Rasemaeg','Lo que convierte esa nómina en renta verificable para el banco.'],
  ['Declaraciones trimestrales de la actividad de Bianca','Modelos 130 y 303 del último año.'],
  ['Nota simple del piso de Barcelona','Acredita titularidad y la carga viva.'],
  ['Nota simple del terreno','Libre de cargas: es vuestra mejor baza.'],
@@ -894,7 +894,6 @@ function calc(){
   E('cost-legend').innerHTML=seg.map(s=>`<span><b style="background:${s[0]}"></b>${s[2]} <em>${eur(s[1])}</em></span>`).join('');
 
   /* ingresos */
-  const rase=ingresos.find(i=>/rasemaeg/i.test(i.n));
   let brutoT=0,netoT=0;
   const incSeg=[];const cols=['#44663F','#3E5A6E','#A85438','#949BA1','#6B8E5E'];
   ingresos.forEach((x,i)=>{
@@ -919,7 +918,8 @@ function calc(){
   const extranjero=ingresos.filter(i=>/brasil/i.test(i.n)).reduce((s,i)=>s+i.b,0);
   let incN='';
   if(brutoT>0&&extranjero/brutoT>0.35)incN+=`<div class="note warn"><b>Concentración en el exterior.</b> El ${Math.round(extranjero/brutoT*100)}% de la renta bruta viene de Brasil. Un comité de riesgos lo va a señalar: llevad histórico de varios años y documentación de la sociedad que reparte.</div>`;
-  if(rase&&rase.b===0)incN+=`<div class="note info">Rasemaeg no reparte todavía. Repartir la mitad del beneficio de 2025 —unos 16.700 € para vosotros— y repetir en 2027 crea el historial de dos ejercicios que el banco pide. Para que cuente en el IRPF de este año hay que cobrarlo antes del 31 de diciembre.</div>`;
+  const nomRase=ingresos.find(i=>/rasemaeg/i.test(i.n)&&i.t==='nomina');
+  if(nomRase&&nomRase.b>0)incN+=`<div class="note good"><b>Nómina en vez de dividendo.</b> Para el banco es la mejor decisión: computa al 100% desde el primer día y se acredita con nómina y vida laboral, sin esperar los dos ejercicios de historial que exigen a un dividendo. Revisad con el gestor que la retribución esté bien soportada: si Bianca es administradora, el artículo 217 de la Ley de Sociedades de Capital pide que el cargo retribuido figure en estatutos, y si cobra por funciones laborales distintas conviene que quede documentado.</div>`;
   E('inc-notes').innerHTML=incN;
 
   /* deudas */
@@ -1057,7 +1057,7 @@ function calc(){
   const lev=[];
   if(cara&&cara.tin>=5)lev.push(['Cancelar '+cara.n.toLowerCase(),capitalDe(cara.c,ti,pl),eurK(cara.p)+' de ahorro']);
   if(pl<30)lev.push(['Firmar a 30 años en vez de '+pl,capitalDe(cuotaLibre,ti,30)-maxIng,'sube el coste total en intereses']);
-  if(rase&&rase.b===0)lev.push(['Repartir medio beneficio de Rasemaeg',capitalDe((netoDe(16694,'dividendo')*0.70)/12*ratio/100,ti,pl),'acuerdo de junta antes de fin de año']);
+  if(nomRase&&nomRase.b>0&&nomRase.b<40000)lev.push(['Subir la nómina de Rasemaeg a 35.000 €',capitalDe((netoDe(35000,'nomina')-netoDe(nomRase.b,'nomina'))/12*ratio/100,ti,pl),'gasto deducible para la sociedad; mira el marginal de IRPF']);
   const brasil=ingresos.find(i=>/brasil/i.test(i.n));
   if(brasil&&brasil.c<100)lev.push(['Que el banco compute Brasil al 100%',capitalDe((netoDe(brasil.b,'dividendo')*(100-brasil.c)/100)/12*ratio/100,ti,pl),'depende de la entidad']);
   E('levers').innerHTML=lev.length?lev.map(l=>

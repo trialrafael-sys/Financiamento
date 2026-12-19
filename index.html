@@ -679,6 +679,8 @@ select:focus{outline:0;border-color:var(--slate)}
   </div></div>
   <button class="btn add" onclick="addCash()">Añadir entrada</button>
 
+  <div class="note info" style="margin-top:-4px">El ahorro que ya tenéis y el que sumáis cada mes están arriba, en Recursos propios. Aquí van solo las entradas puntuales —un bonus, la venta de un inmueble, un evento— o se contarían dos veces.</div>
+
   <h3>Mes a mes</h3>
   <div class="panel flush"><div class="tbl-wrap">
     <table class="tbl" style="min-width:880px">
@@ -822,10 +824,11 @@ function seed(){
     {id:4,n:'Piscina',m:25,e:1000},
     {id:5,n:'Sauna',m:1,e:27000}
   ];
+  /* El ahorro ya vive en "Ahorro disponible al empezar" y en el ahorro
+     mensual. Aquí van solo las entradas puntuales, o se cuenta dos veces. */
   cash=[
-    {id:1,f:'2028-06',n:'Ahorro acumulado',v:60000},
-    {id:2,f:'2028-09',n:'Bonus anual',v:15000},
-    {id:3,f:'2028-12',n:'My Coffee Awards',v:30000}
+    {id:1,f:'2028-09',n:'Bonus anual',v:15000},
+    {id:2,f:'2028-12',n:'My Coffee Awards',v:30000}
   ];
   nid=10;
 }
@@ -1397,12 +1400,12 @@ const SIMPLE=['p-terreno','p-previos','h-arq','h-ges','h-atec','h-geo','h-pais',
  'c-ibi','c-seg','c-luz','c-agua','c-net','c-man'];
 
 function snapshot(){
-  const s={v:3,ejercicios,deudas,obra,cash,chk,nid,campos:{}};
+  const s={v:4,ejercicios,deudas,obra,cash,chk,nid,campos:{}};
   SIMPLE.forEach(id=>{const el=E(id);if(el)s.campos[id]=el.type==='checkbox'?el.checked:el.value;});
   return s;
 }
 function restore(s){
-  if(!s||s.v!==3)return false;
+  if(!s||s.v!==4)return false;
   if(Array.isArray(s.ejercicios))ejercicios=s.ejercicios;
   if(Array.isArray(s.deudas))deudas=s.deudas;
   if(Array.isArray(s.obra))obra=s.obra;

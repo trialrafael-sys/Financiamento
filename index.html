@@ -658,9 +658,19 @@ select:focus{outline:0;border-color:var(--slate)}
   </div>
 
   <div class="panel tint">
-    <div class="r"><div class="r-l">Aporte necesario</div><div class="r-v" id="ap-nec">—</div></div>
+    <div class="r"><div class="r-l">Aporte necesario<small>Lo que falta por cubrir durante la obra, además de lo ya desembolsado.</small></div><div class="r-v" id="ap-nec">—</div></div>
     <div class="r"><div class="r-l">Recursos previstos</div><div class="r-v" id="ap-rec">—</div></div>
     <div class="r total"><div class="r-l">Balance</div><div class="r-v" id="ap-bal">—</div></div>
+  </div>
+
+  <h3>Esfuerzo propio total</h3>
+  <div class="panel">
+    <div class="r"><div class="r-l">Terreno<small>Ya pagado. No vuelve a salir de caja, pero es capital vuestro en la operación.</small></div><div class="r-v" id="es-terr">—</div></div>
+    <div class="r"><div class="r-l">Proyecto, licencia e ICIO<small>Antes de la primera certificación de obra.</small></div><div class="r-v" id="es-pre">—</div></div>
+    <div class="r"><div class="r-l">Aporte durante la obra</div><div class="r-v" id="es-ap">—</div></div>
+    <div class="r total"><div class="r-l">Capital propio en la operación</div><div class="r-v" id="es-tot">—</div></div>
+    <div class="r sub"><div class="r-l">sobre el valor total de la operación</div><div class="r-v" id="es-pct">—</div></div>
+    <div class="r sub"><div class="r-l">que todavía tenéis que reunir</div><div class="r-v" id="es-falta">—</div></div>
   </div>
   <div id="caja-note"></div>
 </section>
@@ -1100,6 +1110,14 @@ function calc(){
   E('ap-nec').textContent=eur(APORTE);E('ap-rec').textContent=eur(REC);
   const bal=REC-APORTE;
   E('ap-bal').innerHTML=`<span style="color:${bal>=0?'var(--moss)':'var(--deep)'}">${bal>=0?'+ ':'− '}${eur(Math.abs(bal))}</span>`;
+  const ESF=terreno+DESEMB+APORTE;
+  E('es-terr').textContent=eur(terreno);
+  E('es-pre').textContent=eur(DESEMB);
+  E('es-ap').textContent=eur(APORTE);
+  E('es-tot').textContent=eur(ESF);
+  E('es-pct').textContent=OPER?Math.round(ESF/OPER*100)+'% de '+eurK(OPER):'—';
+  E('es-falta').innerHTML=`<span style="color:var(--teja)">${eur(DESEMB+APORTE)}</span>`;
+
   E('caja-note').innerHTML=bal>=0
     ?`<div class="note good"><b>Aporte cubierto.</b> Sobran ${eurK(bal)}. Conviene reservar un 10% del presupuesto de obra —unos ${eurK(PEM*0.1)}— para imprevistos: en autopromoción los hay.</div>`
     :`<div class="note warn"><b>Faltan ${eurK(-bal)}.</b> Las vías son alargar el plazo, subir la base financiable, aportar más garantía o reforzar los ingresos computables.</div>`;

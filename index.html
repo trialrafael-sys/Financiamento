@@ -425,6 +425,7 @@ select:focus{outline:0;border-color:var(--slate)}
       <div class="r-l"><b>Aportarlo como garantía</b><small>Primer rango si está libre, segundo si sigue hipotecado.</small></div>
       <label class="sw"><input type="checkbox" id="g-piso" checked><i></i></label>
     </div>
+    <div class="r"><div class="r-l">Precio de compra<small>Escritura de 5 de julio de 2022, protocolo 3.961. 61,68 m² registrales.</small></div><input type="number" class="n-in" id="g-compra" value="165000" step="5000"></div>
     <div class="r"><div class="r-l">Valor de venta forzada</div><input type="number" class="n-in" id="g-forz" value="200000" step="5000"></div>
     <div class="r">
       <div class="r-l">Tasación sobre venta forzada<small>La venta forzada suele ser el 70% de la tasación.</small></div>
@@ -439,6 +440,8 @@ select:focus{outline:0;border-color:var(--slate)}
     </div>
     <div class="r sub"><div class="r-l">menos hipoteca viva sobre el piso</div><div class="r-v" id="g-deuda">—</div></div>
     <div class="r total"><div class="r-l">Garantía libre</div><div class="r-v" id="g-libre">—</div></div>
+    <div class="r sub"><div class="r-l">Plusvalía latente sobre el precio de compra</div><div class="r-v" id="g-plus">—</div></div>
+    <div class="r sub"><div class="r-l">Patrimonio neto en el piso</div><div class="r-v" id="g-equity">—</div></div>
   </div>
   <div id="g-note"></div>
 
@@ -1036,6 +1039,10 @@ function calc(){
   E('g-tas').textContent=eur(tas);
   E('g-deuda').textContent=deudaPiso?'− '+eur(deudaPiso):'—';
   E('g-libre').textContent=eur(gLibre);
+  const compra=+E('g-compra').value;
+  const plus=tas-compra, equity=tas-deudaPiso;
+  E('g-plus').innerHTML=`<span style="color:${plus>0?'var(--moss)':'var(--deep)'}">${plus>0?'+ ':''}${eur(plus)}</span>`;
+  E('g-equity').textContent=eur(equity);
   E('g-note').innerHTML=!gOn?'':deudaPiso
     ?`<div class="note info">Con la hipoteca viva el piso aporta ${eurK(gLibre)} en lugar de los ${eurK(tas*gc/100)} que daría libre. Para usarlo hace falta segundo rango, que no todos los bancos aceptan: comprobad en la escritura si hay cláusula de vencimiento anticipado por constituir cargas posteriores.</div>`
     :`<div class="note good">Piso libre de cargas: aporta ${eurK(gLibre)} en primer rango.</div>`;
@@ -1206,7 +1213,7 @@ function calc(){
 /* ───── persistencia ───── */
 const SIMPLE=['p-terreno','p-previos','h-arq','h-ges','h-atec','h-geo','h-pais',
  't-icio','t-conex','t-agua','iva-obra','iva-tec','ratio',
- 'base-ej','comp-cap','comp-alq','comp-act','g-piso','g-forz','g-ratio',
+ 'base-ej','comp-cap','comp-alq','comp-act','g-piso','g-compra','g-forz','g-ratio',
  'g-cob','g-rase','g-rase-val','base-tipo','banco-pct','uplift','ltv','plazo','tipo',
  'pre-hon','pre-tasas','ah-mes','ah-num','amort','c-cuota','c-fondo','c-derrama',
  'c-ibi','c-seg','c-luz','c-agua','c-net','c-man'];

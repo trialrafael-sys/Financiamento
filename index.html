@@ -694,9 +694,16 @@ select:focus{outline:0;border-color:var(--slate)}
     </table>
   </div></div>
 
+  <h3>Exposición de caja</h3>
+  <p class="lede">El máximo de dinero vuestro que tiene que estar disponible a la vez. No es lo que cuesta la casa: es lo que hay que tener en el banco para no quedarse parado a mitad de obra.</p>
   <div class="panel tint">
-    <div class="r"><div class="r-l">Dinero propio en el peor momento<small>El punto más bajo de la caja: lo que necesitáis tener antes de llegar ahí.</small></div><div class="r-v" id="cr-pico">—</div></div>
-    <div class="r"><div class="r-l">Cuándo ocurre</div><div class="r-v" id="cr-pico-mes">—</div></div>
+    <div class="r"><div class="r-l">Necesidad bruta<small>Todo lo que pagáis por delante del banco, sin contar ahorro ni entradas.</small></div><div class="r-v" id="cr-bruta">—</div></div>
+    <div class="r"><div class="r-l">menos ahorro mensual y entradas previstas</div><div class="r-v sub" id="cr-aport">—</div></div>
+    <div class="r total"><div class="r-l">Caja necesaria al empezar<small id="cr-nec-n">—</small></div><div class="r-v" id="cr-nec">—</div></div>
+  </div>
+  <div class="panel">
+    <div class="r"><div class="r-l">Con lo que tenéis hoy<small>Ahorro inicial declarado arriba.</small></div><div class="r-v" id="cr-pico">—</div></div>
+    <div class="r"><div class="r-l">Mes más ajustado</div><div class="r-v" id="cr-pico-mes">—</div></div>
     <div class="r"><div class="r-l">Recursos previstos hasta ese mes</div><div class="r-v" id="cr-rec">—</div></div>
     <div class="r total"><div class="r-l">Margen en el peor momento</div><div class="r-v" id="cr-margen">—</div></div>
   </div>
@@ -1235,6 +1242,10 @@ function calc(){
   /* recorrido mes a mes */
   let caja=ahIni, peor=Infinity, peorM=0, filas=[], recAcum=ahIni, recEnPeor=ahIni;
   let expo=terreno, expoMax=terreno, expoMaxM=0;
+  /* Exposición de caja: lo que se paga por delante del banco (bruta) y lo que
+     queda después de restar el ahorro mensual y las entradas previstas (neta).
+     El máximo de la neta es la caja que hay que tener el primer día. */
+  let bruta=0, brutaMax=0, neta=0, netaMax=0, netaMaxM=0;
   let gastoPre=0, gastoObra=0;
   for(let m=0;m<TOTAL_M;m++){
     const pg=(pagos[m]||{v:0,txt:[]}), dp=disp[m]||0;
@@ -1243,6 +1254,8 @@ function calc(){
     recAcum += ex;
     if(m<T_OBRA0) gastoPre+=pg.v; else gastoObra+=pg.v;
     expo += pg.v - dp;
+    bruta += pg.v - dp; if(bruta>brutaMax) brutaMax=bruta;
+    neta += pg.v - dp - ex; if(neta>netaMax){ netaMax=neta; netaMaxM=m; }
     if(expo>expoMax){ expoMax=expo; expoMaxM=m; }
     if(caja<peor){ peor=caja; peorM=m; recEnPeor=recAcum; }
     if(pg.v>0||dp>0||ex>ahMes) filas.push({m,txt:pg.txt.join(' · '),pago:pg.v,disp:dp,extra:ex,caja,expo});
@@ -1269,6 +1282,10 @@ function calc(){
   E('cr-expo').textContent=eur(expoMax);
   E('cr-expo-mes').textContent=fmtM(expoMaxM);
   E('cr-expo-fin').textContent=eur(expo);
+  E('cr-bruta').textContent=eur(brutaMax);
+  E('cr-aport').textContent='− '+eur(Math.max(0,brutaMax-netaMax));
+  E('cr-nec').innerHTML=`<span style="color:var(--teja)">${eur(Math.max(0,netaMax))}</span>`;
+  E('cr-nec-n').textContent=`El pico llega en ${fmtM(netaMaxM)}. Por debajo de esa cifra la obra se para.`;
   E('cr-margen').innerHTML=`<span style="color:${peor>=0?'var(--moss)':'var(--deep)'}">${peor>=0?'+ ':'− '}${eur(Math.abs(peor))}</span>`;
 
   E('cron-note').innerHTML = peor>=0

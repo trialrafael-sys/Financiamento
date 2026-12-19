@@ -599,11 +599,16 @@ select:focus{outline:0;border-color:var(--slate)}
   </div>
 
   <h3>Tasación de la obra terminada</h3>
+  <p class="lede">El tasador no suma costes: valora la casa acabada a precio de mercado, con el terreno dentro. Por eso este techo suele quedar por encima del coste, y por eso el terreno ya aportado cuenta aunque no vuelva a pagarse.</p>
   <div class="panel">
     <div class="r">
-      <div class="r-l">Valor tasado sobre terreno más obra</div>
-      <input type="range" id="uplift" min="90" max="160" step="5" value="115"><span class="pct" id="uplift-o">115%</span>
+      <div class="r-l">Precio de mercado por m² construido<small id="tas-m2n">—</small></div>
+      <input type="range" id="tas-m2" min="1400" max="4000" step="100" value="2600"><span class="pct" id="tas-m2-o">2.600</span>
       <div class="r-v" style="width:106px" id="valor-final">—</div>
+    </div>
+    <div class="r">
+      <div class="r-l">Parcela y exteriores<small>Piscina, sauna y urbanización: el tasador los valora aparte del m² construido.</small></div>
+      <input type="number" class="n-in" id="tas-suelo" value="110000" step="10000">
     </div>
     <div class="r">
       <div class="r-l">LTV máximo</div>
@@ -643,13 +648,13 @@ select:focus{outline:0;border-color:var(--slate)}
 
   <h3>Cómo dispone el banco</h3>
   <div class="panel">
-    <div class="r"><div class="r-l">Primera disposición al firmar<small>Algunos bancos liberan un tramo inicial contra la licencia y el acta de replanteo.</small></div>
-      <input type="range" id="cr-ini" min="0" max="30" step="5" value="10"><span class="pct" id="cr-ini-o">10%</span></div>
+    <div class="r"><div class="r-l">Primera disposición al firmar<small id="cr-ini-n">—</small></div>
+      <input type="range" id="cr-ini" min="0" max="50" step="5" value="25"><span class="pct" id="cr-ini-o">25%</span></div>
     <div class="r"><div class="r-l">Retención hasta el final de obra<small>Se libera con el certificado final y el acta de fin de obra.</small></div>
       <input type="range" id="cr-ret" min="0" max="20" step="5" value="10"><span class="pct" id="cr-ret-o">10%</span></div>
     <div class="r"><div class="r-l">Retraso del banco frente a la certificación</div>
       <input type="range" id="cr-lag" min="0" max="2" step="1" value="1"><span class="pct" id="cr-lag-o">1 m</span></div>
-    <div class="note info">El resto se dispone contra certificación mensual de obra, en proporción a lo ejecutado. El banco nunca adelanta: primero se paga al constructor, después llega el dinero.</div>
+    <div class="note info">La hipoteca grava la finca entera desde el día de la firma, con el terreno dentro. Por eso el banco suele reconocer el suelo ya aportado en la primera disposición, antes de que exista una sola certificación. El resto va contra certificación mensual, en proporción a lo ejecutado: el banco no adelanta, primero se paga al constructor y después llega el dinero.</div>
   </div>
 
   <h3>Recursos propios</h3>
@@ -1092,16 +1097,24 @@ function calc(){
     :'Sin garantía adicional, el 80% es el techo habitual en autopromoción.';
   const credSol=BASE*bPct/100;E('cred-sol').textContent=eur(credSol);
 
-  const up=+E('uplift').value, ltvS=E('ltv');
+  /* Superficie ponderada: el tasador no paga igual un garaje que un salón.
+     Cada partida pesa según su calidad de obra frente a la mejor. Las partidas
+     por unidad (sauna) quedan fuera: van en parcela y exteriores. */
+  const eMax=Math.max(1,...obra.filter(o=>o.m>=5).map(o=>+o.e||0));
+  const m2c=Math.round(obra.filter(o=>o.m>=5).reduce((a,o)=>a+(+o.m||0)*(+o.e||0),0)/eMax);
+  const tm2=+E('tas-m2').value, tSuelo=+E('tas-suelo').value, ltvS=E('ltv');
   const ltvTope=(gLibre+gRase)>0?90:80;
   ltvS.max=ltvTope;if(+ltvS.value>ltvTope)ltvS.value=ltvTope;
   const ltv=+ltvS.value;
-  const VF=(terreno+PEM)*up/100, techoLTV=VF*ltv/100;
-  E('uplift-o').textContent=up+'%';E('ltv-o').textContent=ltv+'%';
+  const VF=m2c*tm2+tSuelo, techoLTV=VF*ltv/100;
+  E('tas-m2-o').textContent=nf.format(tm2);
+  E('tas-m2n').textContent=m2c+' m² ponderados: cada partida pesa según su calidad de obra.';
+  E('ltv-o').textContent=ltv+'%';
   E('valor-final').textContent=eur(VF);E('techo-ltv').textContent=eur(techoLTV);
-  E('ltv-note').textContent=terreno>0
-    ?`El terreno aportado suma ${eur(terreno)} al valor tasado. Sin él, el techo bajaría a ${eurK(PEM*up/100*ltv/100)}.`
-    :'';
+  const costeRef=terreno+PEM;
+  E('ltv-note').textContent=VF>costeRef
+    ?`La tasación supera en ${eurK(VF-costeRef)} lo que cuesta terreno más obra (${eurK(costeRef)}). Esa diferencia es patrimonio vuestro desde el día de la firma, y es la razón de que este techo quede por encima del coste.`
+    :`La tasación se queda en ${eurK(VF)}, por debajo de terreno más obra (${eurK(costeRef)}). Si el tasador lo ve así, el banco financiará sobre la tasación y no sobre lo que habéis gastado.`;
 
   /* desembolso previo — necesario antes de los topes */
   /* Según el apartado 7 del presupuesto: anteproyecto, proyecto y la mitad de
@@ -1146,6 +1159,9 @@ function calc(){
   E('cr-ante-o').textContent=mAnte+' m'; E('cr-proy-o').textContent=mProy+' m';
   E('cr-lic-o').textContent=mLic+' m';   E('cr-obra-o').textContent=mObra+' m';
   E('cr-ini-o').textContent=E('cr-ini').value+'%';
+  E('cr-ini-n').textContent=terreno>0
+    ?`El terreno vale ${eurK(terreno)}, el ${Math.round(terreno/Math.max(1,VF)*100)}% de la tasación: ese es el suelo que el banco ya tiene en garantía al firmar.`
+    :'Contra la licencia y el acta de replanteo.';
   E('cr-ret-o').textContent=E('cr-ret').value+'%';
   E('cr-lag-o').textContent=lag+' m';
 
@@ -1330,7 +1346,7 @@ function calc(){
 const SIMPLE=['p-terreno','p-previos','h-arq','h-ges','h-atec','h-geo','h-pais',
  't-icio','t-conex','t-agua','iva-obra','iva-tec','ratio',
  'base-ej','comp-cap','comp-alq','comp-act','g-piso','g-compra','g-forz','g-ratio',
- 'g-cob','g-rase','g-rase-val','base-tipo','banco-pct','uplift','ltv','plazo','tipo',
+ 'g-cob','g-rase','g-rase-val','base-tipo','banco-pct','tas-m2','tas-suelo','ltv','plazo','tipo',
  'cr-inicio','cr-ante','cr-proy','cr-lic','cr-obra','cr-ini','cr-ret','cr-lag','cr-ahorro','cr-mensual','amort','c-cuota','c-fondo','c-derrama',
  'c-ibi','c-seg','c-luz','c-agua','c-net','c-man'];
 

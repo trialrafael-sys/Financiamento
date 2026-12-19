@@ -315,29 +315,51 @@ select:focus{outline:0;border-color:var(--slate)}
 <!-- ══════ INGRESOS ══════ -->
 <section id="s-ingresos">
   <h2>Ingresos</h2>
-  <p class="lede">Cada fuente se computa distinto. Una nómina de tercero vale el 100%; un dividendo del extranjero, lo que el banco decida. Ajusta el porcentaje de cada línea para ver escenarios.</p>
+  <p class="lede">Las cifras de 2023 a 2025 salen de vuestras declaraciones presentadas. El neto disponible es lo que de verdad entra: ingresos íntegros menos Seguridad Social, más rendimientos, menos el IRPF pagado.</p>
 
   <div class="panel flush"><div class="tbl-wrap">
     <table class="tbl">
       <thead><tr>
-        <th>Fuente</th>
-        <th style="width:124px">Tipo</th>
-        <th class="ar" style="width:118px">Bruto anual</th>
-        <th class="ar" style="width:152px">Computa</th>
-        <th class="ar" style="width:112px">Neto computable</th>
-        <th style="width:34px"></th>
+        <th style="width:112px">Ejercicio</th>
+        <th class="ar">Trabajo</th>
+        <th class="ar">Actividad</th>
+        <th class="ar">Alquiler</th>
+        <th class="ar">Capital</th>
+        <th class="ar">IRPF</th>
+        <th class="ar" style="width:120px">Neto disponible</th>
       </tr></thead>
-      <tbody id="inc-body"></tbody>
-      <tfoot><tr>
-        <td colspan="2">Total computable</td>
-        <td class="ar num" id="inc-bruto">—</td>
-        <td></td>
-        <td class="ar num" id="inc-neto">—</td>
-        <td></td>
-      </tr></tfoot>
+      <tbody id="ej-body"></tbody>
     </table>
   </div></div>
-  <button class="btn add" onclick="addInc()">Añadir fuente</button>
+  <p class="hint">Actividad y alquiler se muestran por su rendimiento neto declarado, no por lo facturado: es lo que mira el banco. La casilla de 2026 es editable para proyectar el año en curso.</p>
+
+  <h3>Qué base toma el banco</h3>
+  <div class="panel">
+    <div class="r">
+      <div class="r-l">Ejercicios que promedia<small id="base-ej-note"></small></div>
+      <select id="base-ej">
+        <option value="2025">Solo 2025, el último</option>
+        <option value="m2425" selected>Media de 2024 y 2025</option>
+        <option value="m2325">Media de 2023 a 2025</option>
+        <option value="min2425">El menor de 2024 y 2025</option>
+        <option value="2026">Proyección de 2026</option>
+      </select>
+      <div class="r-v" style="width:118px" id="base-ej-v">—</div>
+    </div>
+    <div class="r">
+      <div class="r-l">Intereses y rendimientos de capital<small>Ingreso no recurrente: muchos bancos lo descuentan o no lo computan.</small></div>
+      <input type="range" id="comp-cap" min="0" max="100" step="10" value="50"><span class="pct" id="comp-cap-o">50%</span>
+    </div>
+    <div class="r">
+      <div class="r-l">Alquiler de São Paulo<small>Renta de fuera de la UE: se computa con descuento.</small></div>
+      <input type="range" id="comp-alq" min="0" max="100" step="10" value="70"><span class="pct" id="comp-alq-o">70%</span>
+    </div>
+    <div class="r">
+      <div class="r-l">Rendimiento de actividad por cuenta propia</div>
+      <input type="range" id="comp-act" min="0" max="100" step="10" value="100"><span class="pct" id="comp-act-o">100%</span>
+    </div>
+    <div class="r total"><div class="r-l">Neto computable</div><div class="r-v" id="inc-neto">—</div></div>
+  </div>
 
   <h3>Capacidad que resulta</h3>
   <div class="panel">
@@ -699,23 +721,25 @@ function capitalDe(cu,tin,anios){const r=tin/12/100,n=anios*12;
   return r===0?cu*n:cu*(Math.pow(1+r,n)-1)/(r*Math.pow(1+r,n));}
 function irpfAhorro(b){const t=[[6000,.19],[44000,.21],[150000,.23],[100000,.27],[1e9,.30]];
   let r=0,x=b;for(const[l,p]of t){const q=Math.min(x,l);if(q<=0)break;r+=q*p;x-=q;}return r;}
-function netoDe(bruto,tipo){
-  if(tipo==='dividendo')return bruto-irpfAhorro(bruto);
-  if(tipo==='autonomo')return Math.max(0,bruto-3840)*0.80;
-  if(tipo==='nomina')return bruto*(bruto>45000?0.65:bruto>25000?0.72:0.81);
-  return bruto*0.75;
-}
-const TIPO_N={nomina:'Nómina',dividendo:'Dividendo',autonomo:'Autónomo',otro:'Otro'};
 
 /* ───── estado ───── */
-let ingresos=[],deudas=[],obra=[],cash=[],chk={},nid=1;
+let ejercicios=[],deudas=[],obra=[],cash=[],chk={},nid=1;
 
 function seed(){
-  ingresos=[
-    {id:1,n:'Rafa — nómina Oatly',t:'nomina',b:60500,c:100},
-    {id:2,n:'Bianca — nómina de Rasemaeg',t:'nomina',b:25000,c:100},
-    {id:3,n:'Bianca — actividad por cuenta propia',t:'autonomo',b:18000,c:100},
-    {id:4,n:'Bianca — dividendos de Brasil',t:'dividendo',b:90000,c:70}
+  // Cifras tomadas de los Modelo 100 presentados. act y alq son rendimiento neto declarado.
+  ejercicios=[
+    {y:2023, fijo:true,
+      r:{trab:0,      ss:0,       act:22918, alq:9735, cap:0,     irpf:3425},
+      b:{trab:329,    ss:21,      act:838,   alq:0,    cap:1,     irpf:0}},
+    {y:2024, fijo:true,
+      r:{trab:68923,  ss:2731,    act:-3262, alq:9096, cap:2,     irpf:19272},
+      b:{trab:18547,  ss:1253,    act:3096,  alq:0,    cap:11,    irpf:2056}},
+    {y:2025, fijo:true,
+      r:{trab:55184,  ss:3822,    act:1163,  alq:9096, cap:1965,  irpf:15279},
+      b:{trab:54155,  ss:1540,    act:2850,  alq:0,    cap:13746, irpf:17489}},
+    {y:2026, fijo:false,
+      r:{trab:60500,  ss:4100,    act:1200,  alq:9096, cap:0,     irpf:16000},
+      b:{trab:25000,  ss:1588,    act:3000,  alq:0,    cap:0,     irpf:6500}}
   ];
   deudas=[
     {id:1,n:'Préstamo personal',p:20000,c:441.86,tin:6.5,viva:true},
@@ -780,23 +804,35 @@ document.querySelectorAll('.nav-item').forEach(b=>{
 });
 
 /* ───── render de tablas ───── */
+/* Neto disponible de un ejercicio: lo que entra tras SS e IRPF */
+function netoEj(p){ return (p.trab-p.ss)+p.act+p.alq+p.cap-p.irpf; }
+function netoAno(e){ return netoEj(e.r)+netoEj(e.b); }
+function compAno(e,kCap,kAlq,kAct){
+  const f=p=>(p.trab-p.ss)+p.act*kAct+p.alq*kAlq+p.cap*kCap-p.irpf;
+  return Math.max(0,f(e.r)+f(e.b));
+}
+function ej(y){ return ejercicios.find(e=>e.y===y); }
+
 function rIngresos(){
-  E('inc-body').innerHTML=ingresos.map(x=>{
-    const neto=netoDe(x.b,x.t), comp=neto*x.c/100;
-    return `<tr>
-      <td><input class="t-in" value="${esc(x.n)}" onchange="uInc(${x.id},'n',this.value)"></td>
-      <td><select onchange="uInc(${x.id},'t',this.value)">${
-        Object.entries(TIPO_N).map(([k,v])=>`<option value="${k}"${k===x.t?' selected':''}>${v}</option>`).join('')
-      }</select></td>
-      <td class="ar"><input type="number" class="n-in" value="${x.b}" step="1000" onchange="uInc(${x.id},'b',+this.value)"></td>
-      <td><div class="tbl-c"><input type="range" min="0" max="100" step="5" value="${x.c}" oninput="uInc(${x.id},'c',+this.value)"><span class="pct">${x.c}%</span></div></td>
-      <td class="ar num">${eur(comp)}</td>
-      <td><button class="x" onclick="dInc(${x.id})" aria-label="Quitar">×</button></td>
+  E('ej-body').innerHTML=ejercicios.map(e=>{
+    const t=p=>p.trab, a=p=>p.act, l=p=>p.alq, c=p=>p.cap, i=p=>p.irpf;
+    const sum=f=>f(e.r)+f(e.b);
+    const cell=(k,f)=> e.fijo
+      ? `<td class="ar num">${eur(sum(f))}</td>`
+      : `<td class="ar"><input type="number" class="n-in" value="${sum(f)}" step="500" onchange="uEj(${e.y},'${k}',+this.value)"></td>`;
+    return `<tr${e.fijo?'':' style="background:var(--surface-2)"'}>
+      <td><b style="font-weight:500">${e.y}</b>${e.fijo?'':' <span class="src-tag">proyección</span>'}</td>
+      ${cell('trab',t)}${cell('act',a)}${cell('alq',l)}${cell('cap',c)}${cell('irpf',i)}
+      <td class="ar num" style="font-weight:500">${eur(netoAno(e))}</td>
     </tr>`;}).join('');
 }
-function addInc(){ingresos.push({id:nid++,n:'Nueva fuente',t:'nomina',b:0,c:100});rIngresos();calc();}
-function dInc(id){ingresos=ingresos.filter(x=>x.id!==id);rIngresos();calc();}
-function uInc(id,f,v){const x=ingresos.find(i=>i.id===id);if(x){x[f]=v;rIngresos();calc();}}
+/* En la fila editable el valor se reparte guardándolo entero en Rafa y cero en Bianca:
+   la proyección es conjunta, no por persona. */
+function uEj(y,k,v){
+  const e=ej(y); if(!e||e.fijo)return;
+  e.r[k]=v; e.b[k]=0;
+  rIngresos(); calc();
+}
 
 function rDeudas(){
   const pl=+E('plazo').value, ti=+E('tipo').value;
@@ -894,17 +930,35 @@ function calc(){
   E('cost-legend').innerHTML=seg.map(s=>`<span><b style="background:${s[0]}"></b>${s[2]} <em>${eur(s[1])}</em></span>`).join('');
 
   /* ingresos */
-  let brutoT=0,netoT=0;
-  const incSeg=[];const cols=['#44663F','#3E5A6E','#A85438','#949BA1','#6B8E5E'];
-  ingresos.forEach((x,i)=>{
-    const comp=netoDe(x.b,x.t)*x.c/100;
-    brutoT+=x.b;netoT+=comp;
-    if(comp>0)incSeg.push([cols[i%cols.length],comp,x.n.split('—')[0].trim()]);
-  });
-  E('inc-bruto').textContent=eur(brutoT);
+  const kCap=+E('comp-cap').value/100, kAlq=+E('comp-alq').value/100, kAct=+E('comp-act').value/100;
+  E('comp-cap-o').textContent=E('comp-cap').value+'%';
+  E('comp-alq-o').textContent=E('comp-alq').value+'%';
+  E('comp-act-o').textContent=E('comp-act').value+'%';
+
+  const baseSel=E('base-ej').value;
+  const C=y=>compAno(ej(y),kCap,kAlq,kAct);
+  let netoT, baseNota;
+  if(baseSel==='2025'){ netoT=C(2025); baseNota='El escenario más favorable. Un banco lo acepta si el último ejercicio es sólido y la tendencia sube.'; }
+  else if(baseSel==='m2425'){ netoT=(C(2024)+C(2025))/2; baseNota='Lo más habitual: promedio de los dos últimos ejercicios cerrados.'; }
+  else if(baseSel==='m2325'){ netoT=(C(2023)+C(2024)+C(2025))/3; baseNota='Si piden tres años, 2023 arrastra la media hacia abajo.'; }
+  else if(baseSel==='min2425'){ netoT=Math.min(C(2024),C(2025)); baseNota='Criterio conservador de algunas entidades: el peor de los dos últimos.'; }
+  else { netoT=C(2026); baseNota='2026 aún no está declarado: el banco no lo computará hasta presentar la renta en 2027.'; }
+  E('base-ej-v').textContent=eur(netoT);
+  E('base-ej-note').textContent=baseNota;
   E('inc-neto').textContent=eur(netoT);
-  E('inc-split').innerHTML=incSeg.map(s=>`<i style="background:${s[0]};width:${netoT?s[1]/netoT*100:0}%"></i>`).join('');
-  E('inc-legend').innerHTML=incSeg.map(s=>`<span><b style="background:${s[0]}"></b>${s[2]} <em>${eur(s[1])}</em></span>`).join('');
+
+  const eBase=baseSel==='2026'?ej(2026):ej(2025);
+  const pa=p=>p.trab-p.ss;
+  const incSeg=[
+    ['#44663F', pa(eBase.r)+pa(eBase.b), 'Trabajo'],
+    ['#3E5A6E', Math.max(0,(eBase.r.act+eBase.b.act))*kAct, 'Actividad'],
+    ['#A85438', (eBase.r.alq+eBase.b.alq)*kAlq, 'Alquiler'],
+    ['#949BA1', (eBase.r.cap+eBase.b.cap)*kCap, 'Capital']
+  ].filter(x=>x[1]>0);
+  const segT=incSeg.reduce((s,x)=>s+x[1],0)||1;
+  E('inc-split').innerHTML=incSeg.map(s=>`<i style="background:${s[0]};width:${s[1]/segT*100}%"></i>`).join('');
+  E('inc-legend').innerHTML=incSeg.map(s=>`<span><b style="background:${s[0]}"></b>${s[2]} <em>${eur(s[1])}</em></span>`).join('')
+    +`<span style="color:var(--ink-3)">reparto de ${eBase.y}, antes de IRPF</span>`;
 
   const ratio=+E('ratio').value;E('ratio-o').textContent=ratio+'%';
   const netoMes=netoT/12, cuotaMax=netoMes*ratio/100;
@@ -915,11 +969,13 @@ function calc(){
   E('cap-deuda').textContent='− '+eur(deudaMes);
   E('cap-libre').textContent=eur(cuotaLibre);
 
-  const extranjero=ingresos.filter(i=>/brasil/i.test(i.n)).reduce((s,i)=>s+i.b,0);
   let incN='';
-  if(brutoT>0&&extranjero/brutoT>0.35)incN+=`<div class="note warn"><b>Concentración en el exterior.</b> El ${Math.round(extranjero/brutoT*100)}% de la renta bruta viene de Brasil. Un comité de riesgos lo va a señalar: llevad histórico de varios años y documentación de la sociedad que reparte.</div>`;
-  const nomRase=ingresos.find(i=>/rasemaeg/i.test(i.n)&&i.t==='nomina');
-  if(nomRase&&nomRase.b>0)incN+=`<div class="note good"><b>Nómina en vez de dividendo.</b> Para el banco es la mejor decisión: computa al 100% desde el primer día y se acredita con nómina y vida laboral, sin esperar los dos ejercicios de historial que exigen a un dividendo. Revisad con el gestor que la retribución esté bien soportada: si Bianca es administradora, el artículo 217 de la Ley de Sociedades de Capital pide que el cargo retribuido figure en estatutos, y si cobra por funciones laborales distintas conviene que quede documentado.</div>`;
+  const n23=netoAno(ej(2023)), n24=netoAno(ej(2024)), n25=netoAno(ej(2025));
+  if(n25>n24&&n24>n23)incN+=`<div class="note good"><b>La trayectoria juega a vuestro favor.</b> El neto conjunto pasa de ${eurK(n23)} en 2023 a ${eurK(n24)} en 2024 y ${eurK(n25)} en 2025. Tres años de subida sostenida es exactamente lo que un analista quiere ver, y conviene que sea lo primero que cuente el dossier.</div>`;
+  if(baseSel==='m2325'||n23<n25*0.5)incN+=`<div class="note warn"><b>2023 fue un año flojo.</b> Con ${eurK(n23)} de neto conjunto, incluirlo en la media hunde el resultado. Si el banco pide tres ejercicios, llevad preparada la explicación: en 2023 Rafa aún no tenía nómina en España y Bianca apenas había arrancado actividad.</div>`;
+  const capPeso=(ej(2025).r.cap+ej(2025).b.cap);
+  if(capPeso>5000&&kCap>0)incN+=`<div class="note info"><b>Los ${eurK(capPeso)} de capital de 2025 son frágiles.</b> Son intereses y dividendos, no renta recurrente: solo aparecen en ese ejercicio. Contad con que el banco los descuente o los ignore, y mirad el resultado con ese control al 0%.</div>`;
+  if(ej(2025).b.act>0)incN+=`<div class="note info"><b>Lo que factura Bianca no es lo que cuenta.</b> En 2025 declaró 121.139 € de ingresos de explotación con 115.456 € de consumos: queda un rendimiento neto de ${eur(ej(2025).b.act)}. El banco computa esa última cifra, así que no conviene presentar la facturación como si fuera renta.</div>`;
   E('inc-notes').innerHTML=incN;
 
   /* deudas */
@@ -1057,9 +1113,18 @@ function calc(){
   const lev=[];
   if(cara&&cara.tin>=5)lev.push(['Cancelar '+cara.n.toLowerCase(),capitalDe(cara.c,ti,pl),eurK(cara.p)+' de ahorro']);
   if(pl<30)lev.push(['Firmar a 30 años en vez de '+pl,capitalDe(cuotaLibre,ti,30)-maxIng,'sube el coste total en intereses']);
-  if(nomRase&&nomRase.b>0&&nomRase.b<40000)lev.push(['Subir la nómina de Rasemaeg a 35.000 €',capitalDe((netoDe(35000,'nomina')-netoDe(nomRase.b,'nomina'))/12*ratio/100,ti,pl),'gasto deducible para la sociedad; mira el marginal de IRPF']);
-  const brasil=ingresos.find(i=>/brasil/i.test(i.n));
-  if(brasil&&brasil.c<100)lev.push(['Que el banco compute Brasil al 100%',capitalDe((netoDe(brasil.b,'dividendo')*(100-brasil.c)/100)/12*ratio/100,ti,pl),'depende de la entidad']);
+  if(baseSel!=='2025'){
+    const d=C(2025)-netoT;
+    if(d>0)lev.push(['Que el banco tome solo el ejercicio 2025',capitalDe(d/12*ratio/100,ti,pl),'se defiende con la tendencia al alza de tres años']);
+  }
+  if(kCap<1){
+    const d=(ej(2025).r.cap+ej(2025).b.cap)*(1-kCap);
+    if(d>500)lev.push(['Que compute el capital mobiliario al 100%',capitalDe(d/12*ratio/100,ti,pl),'difícil: no es renta recurrente']);
+  }
+  if(kAlq<1){
+    const d=(ej(2025).r.alq)*(1-kAlq);
+    if(d>500)lev.push(['Que compute el alquiler de São Paulo al 100%',capitalDe(d/12*ratio/100,ti,pl),'con contrato y los tres IRPF que ya lo recogen']);
+  }
   E('levers').innerHTML=lev.length?lev.map(l=>
     `<div class="r"><div class="r-l">${l[0]}<small>${l[2]}</small></div>
      <div class="r-v" style="color:var(--moss)">+ ${eurK(l[1])}</div></div>`).join('')
@@ -1091,19 +1156,20 @@ function calc(){
 
 /* ───── persistencia ───── */
 const SIMPLE=['p-terreno','p-previos','h-arq','h-ges','h-atec','h-geo','h-pais',
- 't-icio','t-conex','t-agua','iva-obra','iva-tec','ratio','g-piso','g-forz','g-ratio',
+ 't-icio','t-conex','t-agua','iva-obra','iva-tec','ratio',
+ 'base-ej','comp-cap','comp-alq','comp-act','g-piso','g-forz','g-ratio',
  'g-cob','g-rase','g-rase-val','base-tipo','banco-pct','uplift','ltv','plazo','tipo',
  'pre-hon','pre-tasas','ah-mes','ah-num','amort','c-cuota','c-fondo','c-derrama',
  'c-ibi','c-seg','c-luz','c-agua','c-net','c-man'];
 
 function snapshot(){
-  const s={v:2,ingresos,deudas,obra,cash,chk,nid,campos:{}};
+  const s={v:3,ejercicios,deudas,obra,cash,chk,nid,campos:{}};
   SIMPLE.forEach(id=>{const el=E(id);if(el)s.campos[id]=el.type==='checkbox'?el.checked:el.value;});
   return s;
 }
 function restore(s){
-  if(!s||s.v!==2)return false;
-  if(Array.isArray(s.ingresos))ingresos=s.ingresos;
+  if(!s||s.v!==3)return false;
+  if(Array.isArray(s.ejercicios))ejercicios=s.ejercicios;
   if(Array.isArray(s.deudas))deudas=s.deudas;
   if(Array.isArray(s.obra))obra=s.obra;
   if(Array.isArray(s.cash))cash=s.cash;

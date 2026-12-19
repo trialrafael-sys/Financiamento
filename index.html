@@ -331,18 +331,21 @@ select:focus{outline:0;border-color:var(--slate)}
       <tbody id="ej-body"></tbody>
     </table>
   </div></div>
-  <p class="hint">Actividad y alquiler se muestran por su rendimiento neto declarado, no por lo facturado: es lo que mira el banco. La casilla de 2026 es editable para proyectar el año en curso.</p>
+  <p class="hint">Actividad y alquiler se muestran por su rendimiento neto declarado, no por lo facturado: es lo que mira el banco. Las filas de 2026 y 2027 son editables: son los ejercicios que el banco verá si pedís a mediados de 2028.</p>
 
   <h3>Qué base toma el banco</h3>
   <div class="panel">
     <div class="r">
       <div class="r-l">Ejercicios que promedia<small id="base-ej-note"></small></div>
       <select id="base-ej">
-        <option value="2025">Solo 2025, el último</option>
-        <option value="m2425" selected>Media de 2024 y 2025</option>
+        <option value="m2627" selected>Media de 2026 y 2027 — la que verán en 2028</option>
+        <option value="min2627">El menor de 2026 y 2027</option>
+        <option value="2027">Solo 2027</option>
+        <option value="2026">Solo 2026</option>
+        <option value="m2425">Media de 2024 y 2025 — si pidierais hoy</option>
+        <option value="2025">Solo 2025</option>
         <option value="m2325">Media de 2023 a 2025</option>
         <option value="min2425">El menor de 2024 y 2025</option>
-        <option value="2026">Proyección de 2026</option>
       </select>
       <div class="r-v" style="width:118px" id="base-ej-v">—</div>
     </div>
@@ -738,8 +741,11 @@ function seed(){
       r:{trab:55184,  ss:3822,    act:1163,  alq:9096, cap:1965,  irpf:15279},
       b:{trab:54155,  ss:1540,    act:2850,  alq:0,    cap:13746, irpf:17489}},
     {y:2026, fijo:false,
-      r:{trab:60500,  ss:4100,    act:1200,  alq:9096, cap:0,     irpf:16000},
-      b:{trab:25000,  ss:1588,    act:3000,  alq:0,    cap:0,     irpf:6500}}
+      r:{trab:60500,  ss:4100,    act:1200,  alq:9096, cap:2000,  irpf:16000},
+      b:{trab:25000,  ss:1588,    act:3000,  alq:0,    cap:30000, irpf:13000}},
+    {y:2027, fijo:false,
+      r:{trab:62000,  ss:4200,    act:1200,  alq:9096, cap:2000,  irpf:16500},
+      b:{trab:25000,  ss:1588,    act:3000,  alq:0,    cap:30000, irpf:13000}}
   ];
   deudas=[
     {id:1,n:'Préstamo personal',p:20000,c:441.86,tin:6.5,viva:true},
@@ -938,16 +944,19 @@ function calc(){
   const baseSel=E('base-ej').value;
   const C=y=>compAno(ej(y),kCap,kAlq,kAct);
   let netoT, baseNota;
-  if(baseSel==='2025'){ netoT=C(2025); baseNota='El escenario más favorable. Un banco lo acepta si el último ejercicio es sólido y la tendencia sube.'; }
-  else if(baseSel==='m2425'){ netoT=(C(2024)+C(2025))/2; baseNota='Lo más habitual: promedio de los dos últimos ejercicios cerrados.'; }
+  if(baseSel==='m2627'){ netoT=(C(2026)+C(2027))/2; baseNota='Pidiendo a mediados de 2028, estos son los dos ejercicios presentados. Son proyección: aún podéis construirlos.'; }
+  else if(baseSel==='min2627'){ netoT=Math.min(C(2026),C(2027)); baseNota='Criterio conservador sobre los dos ejercicios que verán en 2028.'; }
+  else if(baseSel==='2027'){ netoT=C(2027); baseNota='El último ejercicio presentado cuando pidáis. Se acepta si la tendencia acompaña.'; }
+  else if(baseSel==='2026'){ netoT=C(2026); baseNota='Se presenta entre abril y junio de 2027.'; }
+  else if(baseSel==='2025'){ netoT=C(2025); baseNota='El mejor de los declarados hasta hoy.'; }
+  else if(baseSel==='m2425'){ netoT=(C(2024)+C(2025))/2; baseNota='Lo que os darían si fuerais al banco ahora mismo.'; }
   else if(baseSel==='m2325'){ netoT=(C(2023)+C(2024)+C(2025))/3; baseNota='Si piden tres años, 2023 arrastra la media hacia abajo.'; }
-  else if(baseSel==='min2425'){ netoT=Math.min(C(2024),C(2025)); baseNota='Criterio conservador de algunas entidades: el peor de los dos últimos.'; }
-  else { netoT=C(2026); baseNota='2026 aún no está declarado: el banco no lo computará hasta presentar la renta en 2027.'; }
+  else { netoT=Math.min(C(2024),C(2025)); baseNota='Criterio conservador de algunas entidades: el peor de los dos últimos.'; }
   E('base-ej-v').textContent=eur(netoT);
   E('base-ej-note').textContent=baseNota;
   E('inc-neto').textContent=eur(netoT);
 
-  const eBase=baseSel==='2026'?ej(2026):ej(2025);
+  const eBase=/262?7|m2627|min2627/.test(baseSel)?ej(2027):baseSel==='2026'?ej(2026):ej(2025);
   const pa=p=>p.trab-p.ss;
   const incSeg=[
     ['#44663F', pa(eBase.r)+pa(eBase.b), 'Trabajo'],
@@ -971,10 +980,21 @@ function calc(){
 
   let incN='';
   const n23=netoAno(ej(2023)), n24=netoAno(ej(2024)), n25=netoAno(ej(2025));
-  if(n25>n24&&n24>n23)incN+=`<div class="note good"><b>La trayectoria juega a vuestro favor.</b> El neto conjunto pasa de ${eurK(n23)} en 2023 a ${eurK(n24)} en 2024 y ${eurK(n25)} en 2025. Tres años de subida sostenida es exactamente lo que un analista quiere ver, y conviene que sea lo primero que cuente el dossier.</div>`;
-  if(baseSel==='m2325'||n23<n25*0.5)incN+=`<div class="note warn"><b>2023 fue un año flojo.</b> Con ${eurK(n23)} de neto conjunto, incluirlo en la media hunde el resultado. Si el banco pide tres ejercicios, llevad preparada la explicación: en 2023 Rafa aún no tenía nómina en España y Bianca apenas había arrancado actividad.</div>`;
-  const capPeso=(ej(2025).r.cap+ej(2025).b.cap);
-  if(capPeso>5000&&kCap>0)incN+=`<div class="note info"><b>Los ${eurK(capPeso)} de capital de 2025 son frágiles.</b> Son intereses y dividendos, no renta recurrente: solo aparecen en ese ejercicio. Contad con que el banco los descuente o los ignore, y mirad el resultado con ese control al 0%.</div>`;
+  const futuro=/m2627|min2627|2026|2027/.test(baseSel);
+
+  if(futuro){
+    incN+=`<div class="note good"><b>Estos dos ejercicios aún están por escribir.</b> Pidiendo a mediados de 2028, el banco verá los IRPF de 2026 y 2027, presentados en junio de 2027 y junio de 2028. 2023, que hunde cualquier media, queda fuera. Tenéis dos años para construir deliberadamente la foto que queréis enseñar.</div>`;
+  } else {
+    if(n25>n24&&n24>n23)incN+=`<div class="note good"><b>La trayectoria juega a vuestro favor.</b> El neto conjunto pasa de ${eurK(n23)} en 2023 a ${eurK(n24)} en 2024 y ${eurK(n25)} en 2025. Tres años de subida sostenida es lo que un analista quiere ver.</div>`;
+    if(baseSel==='m2325')incN+=`<div class="note warn"><b>2023 fue un año flojo.</b> Con ${eurK(n23)} de neto conjunto, incluirlo hunde la media. En 2023 Rafa aún no tenía nómina en España y Bianca apenas había arrancado actividad.</div>`;
+  }
+
+  const capF=(ej(2026).r.cap+ej(2026).b.cap+ej(2027).r.cap+ej(2027).b.cap)/2;
+  if(futuro&&capF>5000)incN+=`<div class="note info"><b>Para que esos ${eurK(capF)} de dividendos cuenten, la casilla importa.</b> En 2025 el capital de Bianca fue a la 0027, intereses de cuentas y depósitos, no a la 0029, dividendos por participación en fondos propios. Un analista lee lo primero como ahorro puntual y lo segundo como renta de su empresa. Pedid al gestor que lo clasifique bien en 2026 y 2027, y comprobad si cabe deducción por doble imposición.</div>`;
+  if(!futuro){
+    const capPeso=(ej(2025).r.cap+ej(2025).b.cap);
+    if(capPeso>5000&&kCap>0)incN+=`<div class="note info"><b>Los ${eurK(capPeso)} de capital de 2025 son frágiles.</b> Aparecen en un solo ejercicio y los de Bianca están declarados como intereses de cuentas, no como dividendos. Contad con que el banco los descuente.</div>`;
+  }
   if(ej(2025).b.act>0)incN+=`<div class="note info"><b>Lo que factura Bianca no es lo que cuenta.</b> En 2025 declaró 121.139 € de ingresos de explotación con 115.456 € de consumos: queda un rendimiento neto de ${eur(ej(2025).b.act)}. El banco computa esa última cifra, así que no conviene presentar la facturación como si fuera renta.</div>`;
   E('inc-notes').innerHTML=incN;
 

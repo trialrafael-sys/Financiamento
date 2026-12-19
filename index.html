@@ -582,6 +582,7 @@ select:focus{outline:0;border-color:var(--slate)}
   <p class="lede">La hipoteca autopromotor dispone por certificaciones de obra: el banco no adelanta nada antes de la primera. Lo que paguéis hasta entonces sale de vuestro bolsillo.</p>
 
   <h3>Base financiable</h3>
+  <p class="lede">El banco presta contra el <b>valor</b> de la casa acabada, no contra lo que cuesta construirla. Esta base no es un segundo recorte: es el tope de coste que acepta cubrir, porque no financia beneficio. El recorte de verdad es el LTV sobre la tasación, más abajo.</p>
   <div class="panel">
     <div class="r">
       <div class="r-l">Sobre qué calcula el banco</div>
@@ -593,8 +594,8 @@ select:focus{outline:0;border-color:var(--slate)}
       <div class="r-v" style="width:106px" id="base-v">—</div>
     </div>
     <div class="r">
-      <div class="r-l">Porcentaje que financia<small id="banco-cap"></small></div>
-      <input type="range" id="banco-pct" min="50" max="100" step="5" value="80"><span class="pct" id="banco-pct-o">80%</span>
+      <div class="r-l">Parte del coste que acepta cubrir<small id="banco-cap"></small></div>
+      <input type="range" id="banco-pct" min="50" max="100" step="5" value="100"><span class="pct" id="banco-pct-o">100%</span>
     </div>
     <div class="r total"><div class="r-l">Crédito solicitado</div><div class="r-v" id="cred-sol">—</div></div>
   </div>
@@ -1116,12 +1117,12 @@ function calc(){
   const baseTipo=E('base-tipo').value;
   const BASE=baseTipo==='pem'?PEM:baseTipo==='pemiva'?PEM+ivaObra:CON;
   E('base-v').textContent=eur(BASE);
-  const sl=E('banco-pct'), tope=(gLibre+gRase)>0?100:80;
-  sl.max=tope; if(+sl.value>tope)sl.value=tope;
-  const bPct=+sl.value;E('banco-pct-o').textContent=bPct+'%';
-  E('banco-cap').textContent=tope===100
-    ?'Con garantía adicional el banco puede pasar del 80%.'
-    :'Sin garantía adicional, el 80% es el techo habitual en autopromoción.';
+  /* Este control es un tope de coste, no un recorte de riesgo: el recorte
+     del 80% vive en el LTV sobre la tasación y no se aplica dos veces. */
+  const bPct=+E('banco-pct').value;E('banco-pct-o').textContent=bPct+'%';
+  E('banco-cap').textContent=bPct>=100
+    ?'El banco no presta más de lo que cuesta construir: no financia beneficio.'
+    :`Hay bancos que dejan fuera una parte del coste. Al ${bPct}% quedan ${eurK(BASE*(100-bPct)/100)} a vuestra cuenta.`;
   const credSol=BASE*bPct/100;E('cred-sol').textContent=eur(credSol);
 
   /* Superficie ponderada: el tasador no paga igual un garaje que un salón.
@@ -1154,7 +1155,7 @@ function calc(){
   /* topes */
   const maxIng=capitalDe(cuotaLibre,ti,pl);
   const topes=[
-    {k:'% que financia el banco',v:credSol,d:`${bPct}% de ${eurK(BASE)}`},
+    {k:'Coste que el banco cubre',v:credSol,d:`${bPct}% de ${eurK(BASE)}`},
     {k:'Vuestra capacidad de pago',v:maxIng,d:`${eur(cuotaLibre)}/mes a ${pl} años`},
     {k:'Tasación de la obra terminada',v:techoLTV,d:`${ltv}% de ${eurK(VF)}`}
   ].sort((a,b)=>a.v-b.v);
@@ -1379,8 +1380,8 @@ function calc(){
   E('k-cuota').textContent=eur(cuotaReal);
   const tag=E('k-lim');
   tag.textContent=manda.replace('Vuestra capacidad de pago','capacidad de pago')
-    .replace('% que financia el banco','% del banco')
-    .replace('Tasación de la obra terminada','tasación');
+    .replace('Coste que el banco cubre','coste cubierto')
+    .replace('Tasación de la obra terminada','tasación').replace('Coste que el banco cubre','coste cubierto');
   tag.className='ro-tag'+(CRED>=CON?' ok':'');
   E('nv-ing').textContent=eurK(netoT);
   E('nv-deu').textContent=deudaMes?eur(deudaMes):'0 €';

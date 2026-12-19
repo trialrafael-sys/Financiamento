@@ -680,7 +680,7 @@ select:focus{outline:0;border-color:var(--slate)}
 
   <h3>Mes a mes</h3>
   <div class="panel flush"><div class="tbl-wrap">
-    <table class="tbl" style="min-width:760px">
+    <table class="tbl" style="min-width:880px">
       <thead><tr>
         <th style="width:92px">Mes</th>
         <th style="width:38%">Qué ocurre</th>
@@ -688,6 +688,7 @@ select:focus{outline:0;border-color:var(--slate)}
         <th class="ar" style="width:104px">Banco</th>
         <th class="ar" style="width:104px">Entradas</th>
         <th class="ar" style="width:112px">Caja</th>
+        <th class="ar" style="width:116px">Expuesto</th>
       </tr></thead>
       <tbody id="cron-body"></tbody>
     </table>
@@ -698,6 +699,14 @@ select:focus{outline:0;border-color:var(--slate)}
     <div class="r"><div class="r-l">Cuándo ocurre</div><div class="r-v" id="cr-pico-mes">—</div></div>
     <div class="r"><div class="r-l">Recursos previstos hasta ese mes</div><div class="r-v" id="cr-rec">—</div></div>
     <div class="r total"><div class="r-l">Margen en el peor momento</div><div class="r-v" id="cr-margen">—</div></div>
+  </div>
+
+  <h3>Capital propio expuesto</h3>
+  <p class="lede">Cuánto dinero vuestro hay metido en la casa en cada momento, contando el terreno y descontando lo que el banco ya ha puesto. Sube mientras pagáis por delante del banco y baja cuando llegan las disposiciones.</p>
+  <div class="panel">
+    <div class="r"><div class="r-l">Máximo expuesto<small>El momento en que más dinero vuestro hay dentro sin haber recuperado nada.</small></div><div class="r-v" id="cr-expo">—</div></div>
+    <div class="r"><div class="r-l">Cuándo ocurre</div><div class="r-v" id="cr-expo-mes">—</div></div>
+    <div class="r total"><div class="r-l">Expuesto al terminar</div><div class="r-v" id="cr-expo-fin">—</div></div>
   </div>
   <div id="cron-note"></div>
 
@@ -1225,6 +1234,7 @@ function calc(){
 
   /* recorrido mes a mes */
   let caja=ahIni, peor=Infinity, peorM=0, filas=[], recAcum=ahIni, recEnPeor=ahIni;
+  let expo=terreno, expoMax=terreno, expoMaxM=0;
   let gastoPre=0, gastoObra=0;
   for(let m=0;m<TOTAL_M;m++){
     const pg=(pagos[m]||{v:0,txt:[]}), dp=disp[m]||0;
@@ -1232,8 +1242,10 @@ function calc(){
     caja += ex + dp - pg.v;
     recAcum += ex;
     if(m<T_OBRA0) gastoPre+=pg.v; else gastoObra+=pg.v;
+    expo += pg.v - dp;
+    if(expo>expoMax){ expoMax=expo; expoMaxM=m; }
     if(caja<peor){ peor=caja; peorM=m; recEnPeor=recAcum; }
-    if(pg.v>0||dp>0||ex>ahMes) filas.push({m,txt:pg.txt.join(' · '),pago:pg.v,disp:dp,extra:ex,caja});
+    if(pg.v>0||dp>0||ex>ahMes) filas.push({m,txt:pg.txt.join(' · '),pago:pg.v,disp:dp,extra:ex,caja,expo});
   }
 
   const fmtM=m=>{ let y=y0, mm=m0+m; y+=Math.floor((mm-1)/12); mm=((mm-1)%12)+1;
@@ -1245,6 +1257,7 @@ function calc(){
       <td class="ar num" style="color:var(--moss)">${f.disp>0?'+ '+eurK(f.disp):'—'}</td>
       <td class="ar num" style="color:var(--ink-3)">${f.extra>0?'+ '+eurK(f.extra):'—'}</td>
       <td class="ar num" style="font-weight:500;color:${f.caja<0?'var(--deep)':'var(--ink)'}">${eurK(f.caja)}</td>
+      <td class="ar num" style="color:var(--ink-2)">${eurK(f.expo)}</td>
     </tr>`).join('');
 
   const necesario=peor<0?-peor:0;
@@ -1253,6 +1266,9 @@ function calc(){
     : `<span style="color:var(--moss)">cubierto</span>`;
   E('cr-pico-mes').textContent=fmtM(peorM);
   E('cr-rec').textContent=eur(recEnPeor);
+  E('cr-expo').textContent=eur(expoMax);
+  E('cr-expo-mes').textContent=fmtM(expoMaxM);
+  E('cr-expo-fin').textContent=eur(expo);
   E('cr-margen').innerHTML=`<span style="color:${peor>=0?'var(--moss)':'var(--deep)'}">${peor>=0?'+ ':'− '}${eur(Math.abs(peor))}</span>`;
 
   E('cron-note').innerHTML = peor>=0

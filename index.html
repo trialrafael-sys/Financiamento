@@ -1174,6 +1174,17 @@ function calc(){
   if(APORTE>0)al+=`<div class="note info"><b>${eurK(APORTE)} de aporte propio</b>, más ${eurK(DESEMB)} que salen antes de la primera certificación. El IVA de obra y los honorarios técnicos no suelen entrar en la hipoteca autopromotor: por eso el esfuerzo real supera siempre el 20% clásico.</div>`;
   E('alerts').innerHTML=al;
 
+  /* ¿está sirviendo de algo la garantía? */
+  if(gOn||grOn){
+    const usa = manda!=='Vuestra capacidad de pago';
+    E('g-note').innerHTML = (deudaPiso
+      ? `<div class="note info">Con la hipoteca viva el piso aporta ${eurK(gLibre)} en lugar de los ${eurK(tas*gc/100)} que daría libre. Hace falta segundo rango, que no todos los bancos aceptan: mirad en la escritura si hay cláusula de vencimiento anticipado por constituir cargas posteriores.</div>`
+      : `<div class="note good">Piso libre de cargas: aporta ${eurK(gLibre)} en primer rango.</div>`)
+      + (usa
+        ? `<div class="note good"><b>Aquí la garantía sí trabaja.</b> Os limita ${manda.toLowerCase().replace('vuestra ','')}, que es justo lo que un colateral levanta. Para aprovecharla hay que subir el porcentaje de financiación o el LTV en Financiación: ofrecer el piso sin mover esos controles no cambia nada.</div>`
+        : `<div class="note warn"><b>Ahora mismo la garantía no compra nada.</b> Lo que os limita es la capacidad de pago, y ningún colateral levanta ese techo: el ratio de endeudamiento es un muro aparte. Empieza a servir solo cuando el límite pasa a ser el porcentaje del banco o la tasación.</div>`);
+  }
+
   /* cabecera y nav */
   E('k-cred').textContent=eurK(CRED);
   E('k-ap').textContent=eurK(APORTE);

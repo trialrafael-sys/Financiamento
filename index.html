@@ -82,6 +82,7 @@ section{display:none;padding:28px 30px 0}
 section.on{display:block}
 h2{font-size:19px;font-weight:600;letter-spacing:-.015em;margin-bottom:3px}
 .lede{font-size:13.5px;color:var(--ink-2);max-width:62ch;margin-bottom:22px;line-height:1.55}
+.hidden{display:none}
 h3{font-size:14px;font-weight:600;margin:26px 0 9px;letter-spacing:-.005em}
 h3:first-of-type{margin-top:0}
 .sub{font-size:12.5px;color:var(--ink-3);font-weight:400;margin-left:7px}
@@ -697,16 +698,16 @@ select:focus{outline:0;border-color:var(--slate)}
   <h3>Exposición de caja</h3>
   <p class="lede">El máximo de dinero vuestro que tiene que estar disponible a la vez. No es lo que cuesta la casa: es lo que hay que tener en el banco para no quedarse parado a mitad de obra.</p>
   <div class="panel tint">
-    <div class="r"><div class="r-l">Necesidad bruta<small>Todo lo que pagáis por delante del banco, sin contar ahorro ni entradas.</small></div><div class="r-v" id="cr-bruta">—</div></div>
-    <div class="r"><div class="r-l">menos ahorro mensual y entradas previstas</div><div class="r-v sub" id="cr-aport">—</div></div>
+    <div class="r"><div class="r-l">Necesidad bruta<small>Todo lo que pagáis por delante del banco. Es una constante del proyecto: no se mueve aunque cambiéis el ahorro, porque son los pagos menos las disposiciones.</small></div><div class="r-v" id="cr-bruta">—</div></div>
+    <div class="r"><div class="r-l">menos ahorro mensual y entradas previstas<small>Esto sí cambia con lo que pongáis en Recursos propios y en Entradas extraordinarias.</small></div><div class="r-v sub" id="cr-aport">—</div></div>
     <div class="r total"><div class="r-l">Caja necesaria al empezar<small id="cr-nec-n">—</small></div><div class="r-v" id="cr-nec">—</div></div>
   </div>
   <div class="panel">
-    <div class="r"><div class="r-l">Con lo que tenéis hoy<small>Ahorro inicial declarado arriba.</small></div><div class="r-v" id="cr-pico">—</div></div>
-    <div class="r"><div class="r-l">Mes más ajustado</div><div class="r-v" id="cr-pico-mes">—</div></div>
-    <div class="r"><div class="r-l">Recursos previstos hasta ese mes</div><div class="r-v" id="cr-rec">—</div></div>
-    <div class="r total"><div class="r-l">Margen en el peor momento</div><div class="r-v" id="cr-margen">—</div></div>
+    <div class="r"><div class="r-l">Tenéis</div><div class="r-v" id="cr-tiene">—</div></div>
+    <div class="r"><div class="r-l">Hace falta</div><div class="r-v" id="cr-falta-nec">—</div></div>
+    <div class="r total"><div class="r-l">Diferencia<small id="cr-pico-n">—</small></div><div class="r-v" id="cr-margen">—</div></div>
   </div>
+  <div class="hidden"><span id="cr-pico"></span><span id="cr-pico-mes"></span><span id="cr-rec"></span></div>
 
   <h3>Capital propio expuesto</h3>
   <p class="lede">Cuánto dinero vuestro hay metido en la casa en cada momento, contando el terreno y descontando lo que el banco ya ha puesto. Sube mientras pagáis por delante del banco y baja cuando llegan las disposiciones.</p>
@@ -1286,6 +1287,11 @@ function calc(){
   E('cr-aport').textContent='− '+eur(Math.max(0,brutaMax-netaMax));
   E('cr-nec').innerHTML=`<span style="color:var(--teja)">${eur(Math.max(0,netaMax))}</span>`;
   E('cr-nec-n').textContent=`El pico llega en ${fmtM(netaMaxM)}. Por debajo de esa cifra la obra se para.`;
+  E('cr-tiene').textContent=eur(ahIni);
+  E('cr-falta-nec').textContent=eur(Math.max(0,netaMax));
+  E('cr-pico-n').textContent=peor>=0
+    ?`La caja nunca baja de cero. El mes más ajustado es ${fmtM(peorM)}.`
+    :`Faltan en ${fmtM(peorM)}, que es cuando la caja toca fondo.`;
   E('cr-margen').innerHTML=`<span style="color:${peor>=0?'var(--moss)':'var(--deep)'}">${peor>=0?'+ ':'− '}${eur(Math.abs(peor))}</span>`;
 
   E('cron-note').innerHTML = peor>=0

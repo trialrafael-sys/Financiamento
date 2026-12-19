@@ -889,15 +889,22 @@ function uEj(y,k,v){
 
 function rDeudas(){
   const pl=+E('plazo').value, ti=+E('tipo').value;
-  E('debt-body').innerHTML=deudas.map(d=>`<tr${d.viva?'':' style="opacity:.42"'}>
+  E('debt-body').innerHTML=deudas.map(d=>`<tr${vivaD(d)?'':' style="opacity:.42"'}>
       <td><input class="t-in" value="${esc(d.n)}" onchange="uDeu(${d.id},'n',this.value)"></td>
       <td class="ar"><input type="number" class="n-in" value="${d.p}" step="1000" onchange="uDeu(${d.id},'p',+this.value)"></td>
       <td class="ar"><input type="number" class="n-in" value="${d.c}" step="10" onchange="uDeu(${d.id},'c',+this.value)"></td>
       <td class="ar"><input type="number" class="n-in" value="${d.tin}" step="0.1" onchange="uDeu(${d.id},'tin',+this.value)"></td>
-      <td class="ar num" style="color:var(--moss)">${d.viva?'+ '+eurK(capitalDe(d.c,ti,pl)):'—'}</td>
+      <td class="ar num" style="color:${vivaD(d)?'var(--moss)':'var(--ink-3)'};font-size:${vivaD(d)?'inherit':'12px'}">${
+        vivaD(d) ? '+ '+eurK(capitalDe(d.c,ti,pl))
+        : !d.viva ? 'cancelada'
+        : (+d.p||0)<=0 ? 'saldada' : 'sin cuota'}</td>
       <td><label class="sw"><input type="checkbox" ${d.viva?'checked':''} onchange="uDeu(${d.id},'viva',this.checked)"><i></i></label></td>
     </tr>`).join('');
 }
+/* Una deuda sin pendiente está pagada: deja de consumir ratio aunque
+   el interruptor siga encendido. Poner el pendiente a cero es la forma
+   natural de decir "esto ya está saldado". */
+function vivaD(d){ return d.viva && (+d.p||0)>0 && (+d.c||0)>0; }
 function uDeu(id,f,v){const d=deudas.find(x=>x.id===id);if(d){d[f]=v;rDeudas();calc();}}
 
 function rObra(){
@@ -1018,7 +1025,7 @@ function calc(){
 
   const ratio=+E('ratio').value;E('ratio-o').textContent=ratio+'%';
   const netoMes=netoT/12, cuotaMax=netoMes*ratio/100;
-  const deudaMes=deudas.filter(d=>d.viva).reduce((s,d)=>s+d.c,0);
+  const deudaMes=deudas.filter(vivaD).reduce((s,d)=>s+d.c,0);
   const cuotaLibre=Math.max(0,cuotaMax-deudaMes);
   E('cap-neto').textContent=eur(netoMes);
   E('cap-cuota').textContent=eur(cuotaMax);
@@ -1049,15 +1056,15 @@ function calc(){
   const pl=+E('plazo').value, ti=+E('tipo').value;
   E('plazo-o').textContent=pl+' a';E('tipo-o').textContent=pc(ti,2);
   let dN='';
-  const cara=deudas.filter(d=>d.viva).sort((a,b)=>b.tin-a.tin)[0];
-  const barata=deudas.filter(d=>d.viva&&d.tin<2.5)[0];
+  const cara=deudas.filter(vivaD).sort((a,b)=>b.tin-a.tin)[0];
+  const barata=deudas.filter(d=>vivaD(d)&&d.tin<2.5)[0];
   if(cara&&cara.tin>=5)dN+=`<div class="note warn"><b>${cara.n} al ${pc(cara.tin,1)}.</b> Es la deuda cara y la que más cuota libera por euro: cancelarla devuelve ${eurK(capitalDe(cara.c,ti,pl))} de capacidad por ${eurK(cara.p)} amortizados.</div>`;
   if(barata)dN+=`<div class="note info"><b>${barata.n} al ${pc(barata.tin,1)}.</b> Es dinero más barato que cualquier alternativa de hoy. Cancelarla solo compensa si la capacidad es lo que os limita: ahí vale ${eurK(capitalDe(barata.c,ti,pl))} de crédito. Si no lo es, conservadla y guardad el dinero para el aporte.</div>`;
   E('debt-notes').innerHTML=dN;
 
   const amort=+E('amort').value;
   let rest=amort,libera=0,txt=[];
-  [...deudas].filter(d=>d.viva).sort((a,b)=>b.tin-a.tin).forEach(d=>{
+  [...deudas].filter(vivaD).sort((a,b)=>b.tin-a.tin).forEach(d=>{
     if(rest>=d.p&&d.p>0){rest-=d.p;libera+=d.c;txt.push(d.n);}
   });
   E('amort-out').innerHTML=txt.length
@@ -1066,7 +1073,7 @@ function calc(){
 
   /* garantías */
   const gOn=E('g-piso').checked, forz=+E('g-forz').value, gr=+E('g-ratio').value, gc=+E('g-cob').value;
-  const tas=forz*gr/100, hipPiso=deudas.find(d=>d.piso&&d.viva);
+  const tas=forz*gr/100, hipPiso=deudas.find(d=>d.piso&&vivaD(d));
   const deudaPiso=hipPiso?hipPiso.p:0;
   const gLibre=gOn?Math.max(0,tas*gc/100-deudaPiso):0;
   E('g-ratio-o').textContent=gr+'%';E('g-cob-o').textContent=gc+'%';

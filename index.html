@@ -623,22 +623,42 @@ select:focus{outline:0;border-color:var(--slate)}
 
 <!-- ══════ CAJA ══════ -->
 <section id="s-caja">
-  <h2>Caja</h2>
-  <p class="lede">El aporte no llega de golpe. Una parte se paga antes de firmar —proyecto, licencia, ICIO— y el resto durante la obra. Aquí se ve si el dinero llega a tiempo.</p>
+  <h2>Cronograma de caja</h2>
+  <p class="lede">Los honorarios no salen de golpe: el anteproyecto al encargar, el proyecto en dos pagos, y la dirección de obra fraccionada a lo largo de los doce meses de ejecución. Esto reparte cada pago en el mes que toca y dice cuánto hay que tener disponible en cada momento.</p>
 
-  <h3>Desembolsado antes de firmar</h3>
+  <h3>Calendario del proyecto</h3>
   <div class="panel">
-    <div class="r">
-      <div class="r-l">Honorarios pagados antes de la firma<small>Anteproyecto, proyecto básico y ejecutivo.</small></div>
-      <input type="range" id="pre-hon" min="0" max="100" step="5" value="55"><span class="pct" id="pre-hon-o">55%</span>
-      <div class="r-v" style="width:98px" id="pre-hon-v">—</div>
-    </div>
-    <div class="r"><div class="r-l">Licencia e ICIO al solicitar</div><label class="sw"><input type="checkbox" id="pre-tasas" checked><i></i></label><div class="r-v" style="width:98px" id="pre-tasas-v">—</div></div>
-    <div class="r sub"><div class="r-l">Geotecnia y topografía ya pagadas</div><div class="r-v" id="pre-prev">—</div></div>
-    <div class="r total"><div class="r-l">Fuera antes de la primera certificación</div><div class="r-v" id="pre-tot">—</div></div>
+    <div class="r"><div class="r-l">Mes de inicio<small>Aceptación del encargo a Alventosa Morell.</small></div>
+      <select id="cr-inicio"></select></div>
+    <div class="r"><div class="r-l">Del encargo al anteproyecto aceptado</div>
+      <input type="range" id="cr-ante" min="1" max="6" step="1" value="2"><span class="pct" id="cr-ante-o">2 m</span></div>
+    <div class="r"><div class="r-l">Redacción del proyecto hasta el visado</div>
+      <input type="range" id="cr-proy" min="2" max="8" step="1" value="3"><span class="pct" id="cr-proy-o">3 m</span></div>
+    <div class="r"><div class="r-l">Espera de la licencia<small>Arbúcies: contad entre 4 y 8 meses desde la solicitud.</small></div>
+      <input type="range" id="cr-lic" min="2" max="12" step="1" value="6"><span class="pct" id="cr-lic-o">6 m</span></div>
+    <div class="r"><div class="r-l">Duración de la obra<small>El presupuesto estima 12 meses desde la licencia.</small></div>
+      <input type="range" id="cr-obra" min="8" max="24" step="1" value="12"><span class="pct" id="cr-obra-o">12 m</span></div>
+    <div class="r total"><div class="r-l">De la firma del encargo a la casa terminada</div><div class="r-v" id="cr-total">—</div></div>
   </div>
 
-  <h3>Entradas previstas</h3>
+  <h3>Cómo dispone el banco</h3>
+  <div class="panel">
+    <div class="r"><div class="r-l">Primera disposición al firmar<small>Algunos bancos liberan un tramo inicial contra la licencia y el acta de replanteo.</small></div>
+      <input type="range" id="cr-ini" min="0" max="30" step="5" value="10"><span class="pct" id="cr-ini-o">10%</span></div>
+    <div class="r"><div class="r-l">Retención hasta el final de obra<small>Se libera con el certificado final y el acta de fin de obra.</small></div>
+      <input type="range" id="cr-ret" min="0" max="20" step="5" value="10"><span class="pct" id="cr-ret-o">10%</span></div>
+    <div class="r"><div class="r-l">Retraso del banco frente a la certificación</div>
+      <input type="range" id="cr-lag" min="0" max="2" step="1" value="1"><span class="pct" id="cr-lag-o">1 m</span></div>
+    <div class="note info">El resto se dispone contra certificación mensual de obra, en proporción a lo ejecutado. El banco nunca adelanta: primero se paga al constructor, después llega el dinero.</div>
+  </div>
+
+  <h3>Recursos propios</h3>
+  <div class="panel">
+    <div class="r"><div class="r-l">Ahorro disponible al empezar</div><input type="number" class="n-in" id="cr-ahorro" value="60000" step="5000"></div>
+    <div class="r"><div class="r-l">Ahorro mensual que podéis sumar</div><input type="number" class="n-in" id="cr-mensual" value="1500" step="100"></div>
+  </div>
+
+  <h3>Entradas extraordinarias</h3>
   <div class="panel flush"><div class="tbl-wrap">
     <table class="tbl">
       <thead><tr>
@@ -653,29 +673,38 @@ select:focus{outline:0;border-color:var(--slate)}
   </div></div>
   <button class="btn add" onclick="addCash()">Añadir entrada</button>
 
-  <div class="panel" style="margin-top:14px">
-    <div class="r"><div class="r-l">Ahorro mensual recurrente</div><input type="number" class="n-in" id="ah-mes" value="1500" step="100"></div>
-    <div class="r"><div class="r-l">Meses hasta la firma</div><input type="number" class="n-in" id="ah-num" value="18" step="1" min="0"></div>
-    <div class="r sub"><div class="r-l">Aporta</div><div class="r-v" id="ah-tot">—</div></div>
-    <div class="r total"><div class="r-l">Recursos disponibles</div><div class="r-v" id="rec-tot">—</div></div>
-  </div>
+  <h3>Mes a mes</h3>
+  <div class="panel flush"><div class="tbl-wrap">
+    <table class="tbl" style="min-width:760px">
+      <thead><tr>
+        <th style="width:92px">Mes</th>
+        <th style="width:38%">Qué ocurre</th>
+        <th class="ar" style="width:104px">Pagos</th>
+        <th class="ar" style="width:104px">Banco</th>
+        <th class="ar" style="width:104px">Entradas</th>
+        <th class="ar" style="width:112px">Caja</th>
+      </tr></thead>
+      <tbody id="cron-body"></tbody>
+    </table>
+  </div></div>
 
   <div class="panel tint">
-    <div class="r"><div class="r-l">Aporte necesario<small>Lo que falta por cubrir durante la obra, además de lo ya desembolsado.</small></div><div class="r-v" id="ap-nec">—</div></div>
-    <div class="r"><div class="r-l">Recursos previstos</div><div class="r-v" id="ap-rec">—</div></div>
-    <div class="r total"><div class="r-l">Balance</div><div class="r-v" id="ap-bal">—</div></div>
+    <div class="r"><div class="r-l">Dinero propio en el peor momento<small>El punto más bajo de la caja: lo que necesitáis tener antes de llegar ahí.</small></div><div class="r-v" id="cr-pico">—</div></div>
+    <div class="r"><div class="r-l">Cuándo ocurre</div><div class="r-v" id="cr-pico-mes">—</div></div>
+    <div class="r"><div class="r-l">Recursos previstos hasta ese mes</div><div class="r-v" id="cr-rec">—</div></div>
+    <div class="r total"><div class="r-l">Margen en el peor momento</div><div class="r-v" id="cr-margen">—</div></div>
   </div>
+  <div id="cron-note"></div>
 
   <h3>Esfuerzo propio total</h3>
   <div class="panel">
     <div class="r"><div class="r-l">Terreno<small>Ya pagado. No vuelve a salir de caja, pero es capital vuestro en la operación.</small></div><div class="r-v" id="es-terr">—</div></div>
-    <div class="r"><div class="r-l">Proyecto, licencia e ICIO<small>Antes de la primera certificación de obra.</small></div><div class="r-v" id="es-pre">—</div></div>
-    <div class="r"><div class="r-l">Aporte durante la obra</div><div class="r-v" id="es-ap">—</div></div>
+    <div class="r"><div class="r-l">Antes de que arranque la obra<small>Anteproyecto, proyecto, licencia e ICIO.</small></div><div class="r-v" id="es-pre">—</div></div>
+    <div class="r"><div class="r-l">Durante la obra</div><div class="r-v" id="es-ap">—</div></div>
     <div class="r total"><div class="r-l">Capital propio en la operación</div><div class="r-v" id="es-tot">—</div></div>
     <div class="r sub"><div class="r-l">sobre el valor total de la operación</div><div class="r-v" id="es-pct">—</div></div>
     <div class="r sub"><div class="r-l">que todavía tenéis que reunir</div><div class="r-v" id="es-falta">—</div></div>
   </div>
-  <div id="caja-note"></div>
 </section>
 
 <!-- ══════ DOSSIER ══════ -->
@@ -1075,8 +1104,11 @@ function calc(){
     :'';
 
   /* desembolso previo — necesario antes de los topes */
-  const preH=+E('pre-hon').value, preT=E('pre-tasas').checked;
-  const dHon=HON*preH/100*(1+ivaT/100), dTas=preT?TASA_LIC+icio:0;
+  /* Según el apartado 7 del presupuesto: anteproyecto, proyecto y la mitad de
+     la gestión se pagan antes de que arranque la obra; dirección de obra y
+     arquitecto técnico van fraccionados durante los meses de ejecución. */
+  const dHon=(hArq*0.70+hGes*0.5+hOpt)*(1+ivaT/100);
+  const dTas=TASA_LIC+icio;
   const DESEMB=dHon+dTas+previos;
 
   /* topes */
@@ -1105,29 +1137,113 @@ function calc(){
        APORTE0<=0 ? 'El crédito cubre lo que falta por pagar'
        : eurK(DESEMB)+' antes de firmar · '+eurK(APORTE0)+' de aporte durante la obra'}</span></div>`;
 
-  /* caja */
-  E('pre-hon-o').textContent=preH+'%';E('pre-hon-v').textContent=eur(dHon);
-  E('pre-tasas-v').textContent=preT?eur(dTas):'—';
-  E('pre-prev').textContent=eur(previos);E('pre-tot').textContent=eur(DESEMB);
+  /* ═══ cronograma de caja ═══ */
+  const crIni=E('cr-inicio').value||'2027-01';
+  const mAnte=+E('cr-ante').value, mProy=+E('cr-proy').value;
+  const mLic=+E('cr-lic').value, mObra=+E('cr-obra').value;
+  const pIni=+E('cr-ini').value/100, pRet=+E('cr-ret').value/100, lag=+E('cr-lag').value;
+  const ahIni=+E('cr-ahorro').value, ahMes=+E('cr-mensual').value;
+  E('cr-ante-o').textContent=mAnte+' m'; E('cr-proy-o').textContent=mProy+' m';
+  E('cr-lic-o').textContent=mLic+' m';   E('cr-obra-o').textContent=mObra+' m';
+  E('cr-ini-o').textContent=E('cr-ini').value+'%';
+  E('cr-ret-o').textContent=E('cr-ret').value+'%';
+  E('cr-lag-o').textContent=lag+' m';
 
-  const PEND=PEND0, APORTE=APORTE0;
-  const ahM=+E('ah-mes').value, ahN=+E('ah-num').value, ahT=ahM*ahN;
-  const sumCash=cash.reduce((s,c)=>s+(+c.v||0),0), REC=sumCash+ahT;
-  E('ah-tot').textContent=eur(ahT);E('rec-tot').textContent=eur(REC);
-  E('ap-nec').textContent=eur(APORTE);E('ap-rec').textContent=eur(REC);
-  const bal=REC-APORTE;
-  E('ap-bal').innerHTML=`<span style="color:${bal>=0?'var(--moss)':'var(--deep)'}">${bal>=0?'+ ':'− '}${eur(Math.abs(bal))}</span>`;
-  const ESF=terreno+DESEMB+APORTE;
+  /* hitos, en meses desde el encargo */
+  const T_ENC=0, T_ANTE=mAnte, T_VIS=mAnte+mProy, T_SOL=T_VIS,
+        T_LIC=T_VIS+mLic, T_OBRA0=T_LIC+1, T_FIN=T_OBRA0+mObra-1, T_CERT=T_FIN+1;
+  const TOTAL_M=T_CERT+1;
+  E('cr-total').textContent=TOTAL_M+' meses · '+(TOTAL_M/12).toFixed(1)+' años';
+
+  /* honorarios según el apartado 7 del presupuesto */
+  const IVAT=1+ivaT/100;
+  const hArqT=hArq, gestT=hGes, atecT=hAt;
+  const pagos={};
+  const add=(m,txt,imp)=>{ if(imp<=0)return; (pagos[m]=pagos[m]||{txt:[],v:0}); pagos[m].txt.push(txt); pagos[m].v+=imp; };
+
+  add(T_ENC,  'Encargo · anteproyecto 10%',        hArqT*0.10*IVAT + hOpt*IVAT);
+  add(T_ANTE, 'Anteproyecto aceptado · proyecto 30% y gestión 50%', hArqT*0.30*IVAT + gestT*0.5*IVAT);
+  add(T_VIS,  'Visado del ejecutivo · proyecto 30%', hArqT*0.30*IVAT);
+  add(T_SOL,  'Solicitud de licencia · tasa e ICIO', TASA_LIC+icio);
+  add(T_LIC,  'Licencia · presupuesto aceptado, gestión 50%', gestT*0.5*IVAT);
+  add(T_CERT, 'Conexión de alcantarillado',          (conex+agua)*(1+ivaO/100));
+
+  /* obra: curva S sobre PEM + IVA, con dirección de obra y arquitecto técnico prorrateados */
+  const pesos=[];
+  for(let i=0;i<mObra;i++){
+    const x=(i+0.5)/mObra;
+    pesos.push(Math.exp(-Math.pow((x-0.5)/0.30,2)));
+  }
+  const sw=pesos.reduce((a,b)=>a+b,0);
+  const obraTot=PEM*(1+ivaO/100);
+  const doMes=(hArqT*0.30+atecT)*IVAT/mObra;
+  for(let i=0;i<mObra;i++){
+    add(T_OBRA0+i, i===0?'Inicio de obra · 1ª certificación':'Certificación de obra '+(i+1),
+        obraTot*pesos[i]/sw + doMes);
+  }
+
+  /* disposiciones del banco */
+  const disp={};
+  const cuerpo=CRED*(1-pIni-pRet);
+  if(CRED>0){
+    disp[T_OBRA0]=(disp[T_OBRA0]||0)+CRED*pIni;
+    for(let i=0;i<mObra;i++){
+      const m=T_OBRA0+i+lag;
+      disp[m]=(disp[m]||0)+cuerpo*pesos[i]/sw;
+    }
+    disp[T_CERT]=(disp[T_CERT]||0)+CRED*pRet;
+  }
+
+  /* entradas extraordinarias, situadas por fecha real */
+  const [y0,m0]=crIni.split('-').map(Number);
+  const idx=f=>{const[y,m]=f.split('-').map(Number); return (y-y0)*12+(m-m0);};
+  const extras={};
+  cash.forEach(c=>{ const i=idx(c.f); if(i>=0&&i<TOTAL_M) extras[i]=(extras[i]||0)+(+c.v||0); });
+
+  /* recorrido mes a mes */
+  let caja=ahIni, peor=Infinity, peorM=0, filas=[], recAcum=ahIni, recEnPeor=ahIni;
+  let gastoPre=0, gastoObra=0;
+  for(let m=0;m<TOTAL_M;m++){
+    const pg=(pagos[m]||{v:0,txt:[]}), dp=disp[m]||0;
+    const ex=(extras[m]||0)+(m>0?ahMes:0);
+    caja += ex + dp - pg.v;
+    recAcum += ex;
+    if(m<T_OBRA0) gastoPre+=pg.v; else gastoObra+=pg.v;
+    if(caja<peor){ peor=caja; peorM=m; recEnPeor=recAcum; }
+    if(pg.v>0||dp>0||ex>ahMes) filas.push({m,txt:pg.txt.join(' · '),pago:pg.v,disp:dp,extra:ex,caja});
+  }
+
+  const fmtM=m=>{ let y=y0, mm=m0+m; y+=Math.floor((mm-1)/12); mm=((mm-1)%12)+1;
+    return MES[mm-1]+' '+String(y).slice(2); };
+  E('cron-body').innerHTML=filas.map(f=>`<tr${f.caja<0?' style="background:var(--teja-bg)"':''}>
+      <td class="num" style="font-size:12px">${fmtM(f.m)}</td>
+      <td style="font-size:12.5px;color:var(--ink-2)">${f.txt||'—'}</td>
+      <td class="ar num" style="color:var(--deep)">${f.pago>0?'− '+eurK(f.pago):'—'}</td>
+      <td class="ar num" style="color:var(--moss)">${f.disp>0?'+ '+eurK(f.disp):'—'}</td>
+      <td class="ar num" style="color:var(--ink-3)">${f.extra>0?'+ '+eurK(f.extra):'—'}</td>
+      <td class="ar num" style="font-weight:500;color:${f.caja<0?'var(--deep)':'var(--ink)'}">${eurK(f.caja)}</td>
+    </tr>`).join('');
+
+  const necesario=peor<0?-peor:0;
+  E('cr-pico').innerHTML=peor<0
+    ? `<span style="color:var(--deep)">${eur(necesario)} de más</span>`
+    : `<span style="color:var(--moss)">cubierto</span>`;
+  E('cr-pico-mes').textContent=fmtM(peorM);
+  E('cr-rec').textContent=eur(recEnPeor);
+  E('cr-margen').innerHTML=`<span style="color:${peor>=0?'var(--moss)':'var(--deep)'}">${peor>=0?'+ ':'− '}${eur(Math.abs(peor))}</span>`;
+
+  E('cron-note').innerHTML = peor>=0
+    ? `<div class="note good"><b>La caja aguanta todo el recorrido.</b> El momento más ajustado es ${fmtM(peorM)}, con ${eurK(peor)} disponibles. Conviene mantener por encima un colchón del 10% del presupuesto de obra —unos ${eurK(PEM*0.1)}— porque en autopromoción siempre aparece algo.</div>`
+    : `<div class="note warn"><b>La caja se queda corta en ${fmtM(peorM)}.</b> Faltan ${eurK(necesario)} en ese punto. Que el total cuadre no basta: el dinero tiene que estar cuando toca pagar. Las salidas son adelantar entradas, pedir al banco una primera disposición mayor, o negociar con el constructor un calendario de certificaciones más holgado.</div>`;
+
+  const DESEMB_CR=gastoPre, APORTE_CR=Math.max(0,gastoObra-CRED);
+  const ESF=terreno+DESEMB_CR+APORTE_CR;
   E('es-terr').textContent=eur(terreno);
-  E('es-pre').textContent=eur(DESEMB);
-  E('es-ap').textContent=eur(APORTE);
+  E('es-pre').textContent=eur(DESEMB_CR);
+  E('es-ap').textContent=eur(APORTE_CR);
   E('es-tot').textContent=eur(ESF);
   E('es-pct').textContent=OPER?Math.round(ESF/OPER*100)+'% de '+eurK(OPER):'—';
-  E('es-falta').innerHTML=`<span style="color:var(--teja)">${eur(DESEMB+APORTE)}</span>`;
-
-  E('caja-note').innerHTML=bal>=0
-    ?`<div class="note good"><b>Aporte cubierto.</b> Sobran ${eurK(bal)}. Conviene reservar un 10% del presupuesto de obra —unos ${eurK(PEM*0.1)}— para imprevistos: en autopromoción los hay.</div>`
-    :`<div class="note warn"><b>Faltan ${eurK(-bal)}.</b> Las vías son alargar el plazo, subir la base financiable, aportar más garantía o reforzar los ingresos computables.</div>`;
+  E('es-falta').innerHTML=`<span style="color:var(--teja)">${eur(DESEMB_CR+APORTE_CR)}</span>`;
 
   /* gastos */
   const cCuo=+E('c-cuota').value,cFon=+E('c-fondo').value,cDer=+E('c-derrama').value;
@@ -1178,7 +1294,7 @@ function calc(){
   let al='';
   if(manda==='Vuestra capacidad de pago')al+=`<div class="note warn"><b>Os limita la renta.</b> El tope por capacidad de pago es ${eurK(maxIng)}, por debajo de lo que el banco financiaría. Alargar plazo, sumar ingresos computables o cancelar deuda son las salidas.</div>`;
   if(manda==='Tasación de la obra terminada')al+=`<div class="note warn"><b>Os limita la tasación.</b> El techo está en ${eurK(techoLTV)}, el ${ltv}% de ${eurK(VF)}. Un terreno mejor valorado o más calidad de obra elevan la tasación final.</div>`;
-  if(APORTE>0)al+=`<div class="note info"><b>${eurK(APORTE)} de aporte propio</b>, más ${eurK(DESEMB)} que salen antes de la primera certificación. El IVA de obra y los honorarios técnicos no suelen entrar en la hipoteca autopromotor: por eso el esfuerzo real supera siempre el 20% clásico.</div>`;
+  if(APORTE0>0)al+=`<div class="note info"><b>${eurK(APORTE0)} de aporte propio durante la obra</b>, más ${eurK(DESEMB)} que salen antes de la primera certificación. El IVA de obra y los honorarios técnicos no suelen entrar en la hipoteca autopromotor: por eso el esfuerzo real supera siempre el 20% clásico. El cronograma reparte cada pago en su mes.</div>`;
   E('alerts').innerHTML=al;
 
   /* ¿está sirviendo de algo la garantía? */
@@ -1194,7 +1310,7 @@ function calc(){
 
   /* cabecera y nav */
   E('k-cred').textContent=eurK(CRED);
-  E('k-ap').textContent=eurK(APORTE);
+  E('k-ap').textContent=eurK(APORTE0);
   E('k-cuota').textContent=eur(cuotaReal);
   const tag=E('k-lim');
   tag.textContent=manda.replace('Vuestra capacidad de pago','capacidad de pago')
@@ -1207,7 +1323,7 @@ function calc(){
   E('nv-pro').textContent=eurK(CON);
   E('nv-gas').textContent=eur(GC);
   E('nv-fin').textContent=eurK(credSol);
-  E('nv-caj').textContent=(bal>=0?'+':'−')+eurK(Math.abs(bal));
+  E('nv-caj').textContent=(peor>=0?'+':'−')+eurK(Math.abs(peor));
 }
 
 /* ───── persistencia ───── */
@@ -1215,7 +1331,7 @@ const SIMPLE=['p-terreno','p-previos','h-arq','h-ges','h-atec','h-geo','h-pais',
  't-icio','t-conex','t-agua','iva-obra','iva-tec','ratio',
  'base-ej','comp-cap','comp-alq','comp-act','g-piso','g-compra','g-forz','g-ratio',
  'g-cob','g-rase','g-rase-val','base-tipo','banco-pct','uplift','ltv','plazo','tipo',
- 'pre-hon','pre-tasas','ah-mes','ah-num','amort','c-cuota','c-fondo','c-derrama',
+ 'cr-inicio','cr-ante','cr-proy','cr-lic','cr-obra','cr-ini','cr-ret','cr-lag','cr-ahorro','cr-mensual','amort','c-cuota','c-fondo','c-derrama',
  'c-ibi','c-seg','c-luz','c-agua','c-net','c-man'];
 
 function snapshot(){
@@ -1280,6 +1396,15 @@ async function save(){
   }catch(e){b.dataset.state='err';b.textContent='No se guardó';}
   setTimeout(()=>{b.dataset.state='';b.textContent='Guardar';},2600);
 }
+
+/* selector de mes de inicio del cronograma */
+(function(){
+  let o='';
+  for(let y=2026;y<=2031;y++)for(let m=1;m<=12;m++){
+    const k=y+'-'+String(m).padStart(2,'0');
+    o+=`<option value="${k}"${k==='2027-01'?' selected':''}>${MES[m-1]} ${y}</option>`;}
+  E('cr-inicio').innerHTML=o;
+})();
 
 /* ───── arranque ───── */
 seed();rIngresos();rDeudas();rObra();rCash();rChk();

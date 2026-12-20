@@ -34,6 +34,7 @@ body{font-family:var(--sans);background:var(--paper);color:var(--ink);
 .mark{font-weight:600;font-size:14px;letter-spacing:-.01em;white-space:nowrap}
 .mark span{color:var(--ink-3);font-weight:400}
 .top-sub{font-size:12.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-sub[data-k=warn]{color:var(--teja)}
 .grow{flex:1}
 .btn{font:500 13px var(--sans);cursor:pointer;border:1px solid var(--rule-2);
   background:var(--surface);color:var(--ink);border-radius:5px;padding:6px 13px;
@@ -253,7 +254,6 @@ select:focus{outline:0;border-color:var(--slate)}
   <div class="top-sub" id="saved-at"></div>
   <div class="grow"></div>
   <button class="btn btn-pri" id="save" onclick="save()">Guardar</button>
-  <button class="btn icon-btn" onclick="cfgOpen()" title="Conexión con GitHub" aria-label="Ajustes">⚙</button>
 </header>
 
 <div class="shell">
@@ -298,7 +298,6 @@ select:focus{outline:0;border-color:var(--slate)}
 </div>
 
 <!-- ══════ RESUMEN ══════ -->
-<div id="save-err" class="hidden" style="padding:0 var(--pad)"></div>
 <section id="s-resumen" class="on">
   <h2>Dónde está el techo</h2>
   <p class="lede">El banco presta lo menor de tres cosas: el porcentaje que financia del proyecto, lo que soporta vuestra renta, y lo que vale el inmueble tasado. La barra negra marca lo que pide el proyecto.</p>
@@ -776,22 +775,6 @@ select:focus{outline:0;border-color:var(--slate)}
 </main>
 </div>
 
-<div class="ov" id="ov">
-  <div class="modal">
-    <h3>Conexión con GitHub</h3>
-    <div id="cfg-test" class="note info" style="margin:10px 0"></div>
-    <p>Cada cambio se guarda solo en este navegador. <span class="num">state.json</span> del repositorio es la copia compartida entre dispositivos, y para eso hace falta el token, que nunca sale de aquí.</p>
-    <div class="fld"><label for="c-owner">Usuario</label><input id="c-owner" placeholder="trialrafael-sys" readonly></div>
-    <div class="fld"><label for="c-repo">Repositorio</label><input id="c-repo" placeholder="Financiamento" readonly></div>
-    <div class="fld"><label for="c-token">Token con permiso de escritura</label><input id="c-token" type="password" placeholder="github_pat_…"></div>
-    <div class="fld"><label for="c-branch">Rama</label><input id="c-branch" placeholder="main"></div>
-    <div class="modal-btns">
-      <button class="btn" onclick="cfgClose()">Cancelar</button>
-      <button class="btn" onclick="cfgProbar()">Probar</button>
-      <button class="btn btn-pri" onclick="cfgSave()">Guardar conexión</button>
-    </div>
-  </div>
-</div>
 
 <script>
 'use strict';
@@ -1466,104 +1449,61 @@ function deLaUrl(){
   const seg=location.pathname.split('/').filter(Boolean);
   return {owner:h[1], repo:seg.length?seg[0]:h[1]+'.github.io'};
 }
-const cfg=()=>{try{
-  const g=JSON.parse(localStorage.getItem('br26')||'{}'), u=deLaUrl();
-  return {...g, owner:u.owner||g.owner, repo:u.repo||g.repo};
-}catch(e){return{}}};
-function cfgOpen(){const c=cfg();
-  E('c-owner').value=c.owner||'';E('c-repo').value=c.repo||'';
-  E('c-token').value=c.token||'';E('c-branch').value=c.branch||'main';
-  E('ov').classList.add('on');}
-function cfgClose(){E('ov').classList.remove('on')}
-function cfgSave(){localStorage.setItem('br26',JSON.stringify({
-  owner:E('c-owner').value.trim(),repo:E('c-repo').value.trim(),
-  token:E('c-token').value.trim(),branch:E('c-branch').value.trim()||'main'}));cfgClose();save();}
+/* ─── Guardado ───────────────────────────────────────────────────────────
+   El estado vive en la base de datos del panel: se graba solo y está igual
+   abras donde abras. localStorage queda de respaldo por si hay un corte;
+   al abrir gana la copia más reciente de las dos. */
+const LKEY='br26-estado', DOC='estado/panel';
+let DB=null, ultimo=0;
 
-/* Comprueba el token contra el repositorio y dice qué falla, sin rodeos. */
-async function cfgProbar(){
-  const o=E('cfg-test'); o.textContent='Probando…';
-  const c={owner:E('c-owner').value.trim(),repo:E('c-repo').value.trim(),token:E('c-token').value.trim()};
-  if(!c.token){o.innerHTML='<b>Falta el token.</b> Sin él la página puede leer, pero no escribir.';return;}
-  try{
-    const r=await fetch(`https://api.github.com/repos/${c.owner}/${c.repo}`,
-      {headers:{Authorization:'token '+c.token}});
-    if(r.status===401){o.innerHTML='<b>Token caducado o mal copiado (401).</b> Hay que generar uno nuevo en GitHub.';return;}
-    if(r.status===404){o.innerHTML=`<b>No encuentra ${c.owner}/${c.repo} (404).</b> O el nombre no es ese, o el token no tiene ese repositorio en su alcance.`;return;}
-    if(!r.ok){o.innerHTML=`<b>GitHub responde ${r.status}.</b>`;return;}
-    const d=await r.json();
-    if(!d.permissions||!d.permissions.push){
-      o.innerHTML='<b>El token lee pero no escribe.</b> Le falta el permiso <span class="num">Contents: Read and write</span>.';return;}
-    o.innerHTML='<b style="color:var(--moss)">Todo correcto.</b> Puede guardar en '+d.full_name+'.';
-  }catch(e){ o.innerHTML='<b>No se pudo contactar con GitHub.</b> '+String(e.message||e); }
-}
-E('ov').addEventListener('click',e=>{if(e.target===e.currentTarget)cfgClose()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')cfgClose()});
+function localSave(o){ try{ localStorage.setItem(LKEY,JSON.stringify(o)); }catch(e){} }
+function localRead(){ try{ return JSON.parse(localStorage.getItem(LKEY)||'null'); }catch(e){ return null; } }
 
-function stamp(iso,donde){
-  if(!iso)return;
-  const d=new Date(iso);
-  E('saved-at').textContent='Guardado'+(donde?' '+donde:'')+' '+d.getDate()+' '+MES[d.getMonth()]+' · '+
-    String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+function stampEstado(txt,cls){
+  const e=E('saved-at'); e.textContent=txt; e.dataset.k=cls||'';
 }
-/* Guardado local automático: cada cambio queda en este navegador al instante.
-   state.json en GitHub sigue siendo la copia compartida entre dispositivos,
-   pero ya no es la única: si falla el token o la red, nada se pierde. */
-const LKEY='br26-estado';
-function localSave(){
-  try{ localStorage.setItem(LKEY,JSON.stringify({br26:snapshot(),saved:new Date().toISOString()})); }
-  catch(e){}
-}
-function localRead(){
-  try{ return JSON.parse(localStorage.getItem(LKEY)||'null'); }catch(e){ return null; }
-}
+function fecha(iso){ const d=new Date(iso);
+  return d.getDate()+' '+MES[d.getMonth()]+' · '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
 
 async function load(){
-  let remoto=null, local=localRead();
-  try{const r=await fetch('state.json?t='+Date.now());
-    if(r.ok) remoto=await r.json();
-  }catch(e){}
-  /* gana el más reciente de los dos */
-  const tR=remoto&&remoto.saved?Date.parse(remoto.saved):0;
-  const tL=local&&local.saved?Date.parse(local.saved):0;
-  const d=tL>tR?local:(remoto||local);
-  if(d&&restore(d.br26||d)){rIngresos();rDeudas();rObra();rCash();rChk();calc();}
-  if(d&&d.saved) stamp(d.saved, tL>tR?'en este navegador':'en GitHub');
+  const local=localRead();
+  if(local&&local.br26&&restore(local.br26)){rIngresos();rDeudas();rObra();rCash();rChk();calc();
+    ultimo=Date.parse(local.saved)||0; stampEstado('Guardado '+fecha(local.saved));}
+  else stampEstado('Sin guardar todavía');
+
+  if(typeof claude==='undefined'||!claude.use){
+    stampEstado('Guardando solo en este dispositivo','warn'); return; }
+  const t=setTimeout(()=>{ if(!DB) stampEstado('Guardando solo en este dispositivo','warn'); },10000);
+  try{ DB=await claude.use('db'); }catch(e){ DB=null; }
+  clearTimeout(t);
+  if(!DB){ stampEstado('Guardando solo en este dispositivo','warn'); return; }
+
+  try{
+    const snap=await DB.doc(DOC).get();
+    if(snap.exists){
+      const d=snap.data(), tR=Date.parse(d.saved)||0;
+      if(tR>ultimo){
+        if(restore(d.br26)){rIngresos();rDeudas();rObra();rCash();rChk();calc();}
+        ultimo=tR; localSave({br26:d.br26,saved:d.saved});
+      }
+      stampEstado('Guardado '+fecha(new Date(Math.max(tR,ultimo)).toISOString()));
+    }else stampEstado(ultimo?'Guardado '+fecha(new Date(ultimo).toISOString()):'Sin guardar todavía');
+  }catch(e){ stampEstado('Guardando solo en este dispositivo','warn'); }
 }
 
+let guardando=false, pendiente=false;
 async function save(){
-  localSave();
-  const c=cfg();
-  const b=E('save');
-  if(!c.owner||!c.repo||!c.token){
-    b.dataset.state='ok';b.textContent='Guardado aquí';
-    setTimeout(()=>{b.dataset.state='';b.textContent='Guardar';},2600);
-    cfgOpen();return;
-  }
-  b.dataset.state='busy';b.textContent='Guardando';
-  const api=`https://api.github.com/repos/${c.owner}/${c.repo}/contents/state.json`;
-  const h={Authorization:'token '+c.token,'Content-Type':'application/json'};
+  const payload={br26:snapshot(),saved:new Date().toISOString()};
+  localSave(payload); ultimo=Date.parse(payload.saved);
+  if(!DB){ stampEstado('Guardado aquí '+fecha(payload.saved),'warn'); return; }
+  if(guardando){ pendiente=true; return; }
+  guardando=true; stampEstado('Guardando…');
   try{
-    let sha=null, est=0;
-    try{const r=await fetch(api,{headers:h}); est=r.status; if(r.ok)sha=(await r.json()).sha;}catch(e){}
-    const payload={br26:snapshot(),saved:new Date().toISOString()};
-    const body={message:'Plan Casa BR26',branch:c.branch||'main',
-      content:btoa(unescape(encodeURIComponent(JSON.stringify(payload,null,2))))};
-    if(sha)body.sha=sha;
-    const r2=await fetch(api,{method:'PUT',headers:h,body:JSON.stringify(body)});
-    if(!r2.ok){
-      let msg='';
-      try{ msg=(await r2.json()).message||''; }catch(e){}
-      throw new Error(r2.status+(msg?' · '+msg:''));
-    }
-    b.dataset.state='ok';b.textContent='Guardado';stamp(payload.saved,'en GitHub');
-  }catch(e){
-    b.dataset.state='err';b.textContent='Solo aquí';
-    E('save-err').innerHTML=`<div class="note warn"><b>GitHub rechazó el guardado:</b> ${String(e.message||e)}.
-      Vuestros datos están a salvo en este navegador y se recuperan al volver a abrir.
-      Si el repositorio cambió de nombre o el token caducó, corregidlo en el engranaje.</div>`;
-    E('save-err').classList.remove('hidden');
-  }
-  setTimeout(()=>{b.dataset.state='';b.textContent='Guardar';},3200);
+    await DB.doc(DOC).set(payload);
+    stampEstado('Guardado '+fecha(payload.saved));
+  }catch(e){ stampEstado('No se pudo sincronizar · a salvo aquí','warn'); }
+  guardando=false;
+  if(pendiente){ pendiente=false; save(); }
 }
 
 /* selector de mes de inicio del cronograma */
@@ -1579,7 +1519,7 @@ async function save(){
 seed();rIngresos();rDeudas();rObra();rCash();rChk();
 /* Autoguardado local: en cuanto algo cambia y se asienta, queda grabado. */
 let autoT=null;
-function autoSave(){ clearTimeout(autoT); autoT=setTimeout(localSave,600); }
+function autoSave(){ clearTimeout(autoT); autoT=setTimeout(save,900); }
 document.querySelectorAll('input,select').forEach(el=>{
   if(el.closest('.modal'))return;
   el.addEventListener('input',autoSave);el.addEventListener('change',autoSave);

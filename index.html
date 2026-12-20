@@ -701,7 +701,10 @@ select:focus{outline:0;border-color:var(--slate)}
   <h3>Exposición de caja</h3>
   <p class="lede">El máximo de dinero vuestro que tiene que estar disponible a la vez. No es lo que cuesta la casa: es lo que hay que tener en el banco para no quedarse parado a mitad de obra.</p>
   <div class="panel tint">
-    <div class="r"><div class="r-l">Necesidad bruta<small>Todo lo que pagáis por delante del banco. Es una constante del proyecto: no se mueve aunque cambiéis el ahorro, porque son los pagos menos las disposiciones.</small></div><div class="r-v" id="cr-bruta">—</div></div>
+    <div class="r"><div class="r-l">Coste que el crédito no cubre<small id="cr-d1n">—</small></div><div class="r-v sub" id="cr-d1">—</div></div>
+    <div class="r"><div class="r-l">Retención hasta el certificado final<small id="cr-d2n">—</small></div><div class="r-v sub" id="cr-d2">—</div></div>
+    <div class="r"><div class="r-l">Desfase de las certificaciones<small>Lo que adelantáis cada mes mientras el banco paga por detrás. Vuelve, pero más tarde.</small></div><div class="r-v sub" id="cr-d3">—</div></div>
+    <div class="r"><div class="r-l">Necesidad bruta<small>La suma de los tres. Es una constante del proyecto: no se mueve aunque cambiéis el ahorro.</small></div><div class="r-v" id="cr-bruta">—</div></div>
     <div class="r"><div class="r-l">menos ahorro mensual y entradas previstas<small>Esto sí cambia con lo que pongáis en Recursos propios y en Entradas extraordinarias.</small></div><div class="r-v sub" id="cr-aport">—</div></div>
     <div class="r total"><div class="r-l">Caja necesaria al empezar<small id="cr-nec-n">—</small></div><div class="r-v" id="cr-nec">—</div></div>
   </div>
@@ -1287,6 +1290,14 @@ function calc(){
   E('cr-expo').textContent=eur(expoMax);
   E('cr-expo-mes').textContent=fmtM(expoMaxM);
   E('cr-expo-fin').textContent=eur(expo);
+  /* De dónde sale la necesidad bruta: lo que el crédito no llega a cubrir,
+     la retención que no se ve hasta el final, y el desfase mes a mes. */
+  const d1=Math.max(0,CON-CRED), d2=CRED*pRet, d3=Math.max(0,brutaMax-d1-d2);
+  E('cr-d1').textContent=eur(d1);
+  E('cr-d1n').textContent=`Cuesta ${eurK(CON)} sin el terreno y el banco pone ${eurK(CRED)}.`;
+  E('cr-d2').textContent=eur(d2);
+  E('cr-d2n').textContent=`El ${E('cr-ret').value}% del crédito, retenido hasta el final de obra.`;
+  E('cr-d3').textContent=eur(d3);
   E('cr-bruta').textContent=eur(brutaMax);
   E('cr-aport').textContent='− '+eur(Math.max(0,brutaMax-netaMax));
   E('cr-nec').innerHTML=`<span style="color:var(--teja)">${eur(Math.max(0,netaMax))}</span>`;

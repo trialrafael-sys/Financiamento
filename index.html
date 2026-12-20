@@ -651,6 +651,14 @@ select:focus{outline:0;border-color:var(--slate)}
   <div class="panel">
     <div class="r"><div class="r-l">Mes de inicio<small>Aceptación del encargo a Alventosa Morell.</small></div>
       <select id="cr-inicio"></select></div>
+    <div class="r"><div class="r-l">Dónde estáis hoy<small id="cr-fase-n">—</small></div>
+      <select id="cr-fase">
+        <option value="0" selected>Nada encargado todavía</option>
+        <option value="1">Anteproyecto encargado y pagado</option>
+        <option value="2">Anteproyecto aceptado · proyecto y gestión en marcha</option>
+        <option value="3">Proyecto visado · tasa e ICIO pagados</option>
+        <option value="4">Licencia concedida · todo lo previo pagado</option>
+      </select></div>
     <div class="r"><div class="r-l">Del encargo al anteproyecto aceptado</div>
       <input type="range" id="cr-ante" min="1" max="6" step="1" value="2"><span class="pct" id="cr-ante-o">2 m</span></div>
     <div class="r"><div class="r-l">Redacción del proyecto hasta el visado</div>
@@ -1217,7 +1225,15 @@ function calc(){
   const IVAT=1+ivaT/100;
   const hArqT=hArq, gestT=hGes, atecT=hAt;
   const pagos={};
-  const add=(m,txt,imp)=>{ if(imp<=0)return; (pagos[m]=pagos[m]||{txt:[],v:0}); pagos[m].txt.push(txt); pagos[m].v+=imp; };
+  /* Lo ya pagado no vuelve a salir de la caja, pero sigue siendo dinero
+     vuestro dentro de la casa: cuenta en el capital expuesto, no en el flujo. */
+  const fase=+E('cr-fase').value;
+  const HITO={[T_ENC]:1,[T_ANTE]:2,[T_VIS]:3,[T_SOL]:3,[T_LIC]:4};
+  let yaPagado=0;
+  const add=(m,txt,imp)=>{
+    if(imp<=0)return;
+    if(HITO[m]!==undefined && HITO[m]<=fase){ yaPagado+=imp; return; }
+    (pagos[m]=pagos[m]||{txt:[],v:0}); pagos[m].txt.push(txt); pagos[m].v+=imp; };
 
   add(T_ENC,  'Encargo · anteproyecto 10%',        hArqT*0.10*IVAT + hOpt*IVAT);
   add(T_ANTE, 'Anteproyecto aceptado · proyecto 30% y gestión 50%', hArqT*0.30*IVAT + gestT*0.5*IVAT);
@@ -1260,7 +1276,7 @@ function calc(){
 
   /* recorrido mes a mes */
   let caja=ahIni, peor=Infinity, peorM=0, filas=[], recAcum=ahIni, recEnPeor=ahIni;
-  let expo=terreno, expoMax=terreno, expoMaxM=0;
+  let expo=terreno+yaPagado, expoMax=terreno+yaPagado, expoMaxM=0;
   /* Exposición de caja: lo que se paga por delante del banco (bruta) y lo que
      queda después de restar el ahorro mensual y las entradas previstas (neta).
      El máximo de la neta es la caja que hay que tener el primer día. */
@@ -1301,6 +1317,9 @@ function calc(){
   E('cr-expo').textContent=eur(expoMax);
   E('cr-expo-mes').textContent=fmtM(expoMaxM);
   E('cr-expo-fin').textContent=eur(expo);
+  E('cr-fase-n').textContent=yaPagado>0
+    ? `${eur(yaPagado)} ya desembolsados: salen del flujo de caja, pero siguen contando como capital vuestro.`
+    : 'Todos los pagos del calendario están por delante.';
   /* De dónde sale la necesidad bruta: lo que el crédito no llega a cubrir,
      la retención que no se ve hasta el final, y el desfase mes a mes. */
   const d1=Math.max(0,CON-CRED), d2=CRED*pRet, d3=Math.max(0,brutaMax-d1-d2);
@@ -1419,7 +1438,7 @@ const SIMPLE=['p-terreno','p-previos','h-arq','h-ges','h-atec','h-geo','h-pais',
  't-icio','t-conex','t-agua','iva-obra','iva-tec','ratio',
  'base-ej','comp-cap','comp-alq','comp-act','g-piso','g-compra','g-forz','g-ratio',
  'g-cob','g-rase','g-rase-val','base-tipo','banco-pct','tas-m2','tas-suelo','ltv','ed-r','ed-b','venc','tit','plazo','tipo',
- 'cr-inicio','cr-ante','cr-proy','cr-lic','cr-obra','cr-ini','cr-ret','cr-lag','cr-ahorro','cr-mensual','amort','c-cuota','c-fondo','c-derrama',
+ 'cr-inicio','cr-fase','cr-ante','cr-proy','cr-lic','cr-obra','cr-ini','cr-ret','cr-lag','cr-ahorro','cr-mensual','amort','c-cuota','c-fondo','c-derrama',
  'c-ibi','c-seg','c-luz','c-agua','c-net','c-man'];
 
 function snapshot(){

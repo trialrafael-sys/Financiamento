@@ -622,7 +622,21 @@ select:focus{outline:0;border-color:var(--slate)}
 
   <h3>Condiciones del préstamo</h3>
   <div class="panel">
-    <div class="r"><div class="r-l">Plazo</div><input type="range" id="plazo" min="10" max="30" step="5" value="25"><span class="pct" id="plazo-o">25 a</span></div>
+    <div class="r"><div class="r-l">Edad al firmar<small>Rafa y Bianca, en el año en que se firme la hipoteca.</small></div>
+      <input type="number" class="n-in" id="ed-r" value="46" step="1" style="width:66px">
+      <input type="number" class="n-in" id="ed-b" value="41" step="1" style="width:66px"></div>
+    <div class="r"><div class="r-l">Edad tope al vencimiento<small id="venc-n">—</small></div>
+      <select id="venc">
+        <option value="75" selected>75 — BBVA, CaixaBank, Sabadell, Bankinter, ING…</option>
+        <option value="80">80 — Santander, Openbank, Cajamar, Mediolanum</option>
+        <option value="70">70 — Globalcaja y alguna más</option>
+      </select></div>
+    <div class="r"><div class="r-l">Qué titular cuenta<small>Con dos titulares lo habitual es tomar al más joven, pero hay bancos que exigen que ninguno pase del tope.</small></div>
+      <select id="tit">
+        <option value="joven" selected>El más joven</option>
+        <option value="mayor">El mayor de los dos</option>
+      </select></div>
+    <div class="r"><div class="r-l">Plazo<small id="plazo-n">—</small></div><input type="range" id="plazo" min="10" max="35" step="5" value="25"><span class="pct" id="plazo-o">25 a</span></div>
     <div class="r"><div class="r-l">Tipo de interés</div><input type="range" id="tipo" min="2" max="6" step="0.25" value="3.5"><span class="pct" id="tipo-o">3,50%</span></div>
     <div class="r total"><div class="r-l">Cuota resultante</div><div class="r-v" id="cuota-fin">—</div></div>
   </div>
@@ -1077,8 +1091,19 @@ function calc(){
   E('inc-notes').innerHTML=incN;
 
   /* deudas */
-  const pl=+E('plazo').value, ti=+E('tipo').value;
+  /* Los bancos no ponen edad mínima: ponen edad al vencimiento. El plazo que
+     cabe es el tope menos la edad del titular que la entidad tome como
+     referencia, que suele ser el más joven. */
+  const edR=+E('ed-r').value, edB=+E('ed-b').value, venc=+E('venc').value;
+  const edRef=E('tit').value==='joven'?Math.min(edR,edB):Math.max(edR,edB);
+  const plMax=Math.max(10,Math.min(35,Math.floor((venc-edRef)/5)*5));
+  const plS=E('plazo'); plS.max=plMax; if(+plS.value>plMax)plS.value=plMax;
+  const pl=+plS.value, ti=+E('tipo').value;
   E('plazo-o').textContent=pl+' a';E('tipo-o').textContent=pc(ti,2);
+  E('venc-n').textContent=`Con ${edRef} años de referencia, el plazo no puede pasar de ${venc-edRef} años.`;
+  E('plazo-n').innerHTML = pl>=plMax && plMax<30
+    ? `<span style="color:var(--teja)">Tope por edad: ${plMax} años.</span> Con el otro titular de referencia o un banco que llegue a 80 cabría más.`
+    : `Acaba a los ${edRef+pl} años del titular de referencia. Hay ${Math.max(0,edR-edB)===0?'':''}margen hasta ${venc}.`;
   let dN='';
   const cara=deudas.filter(vivaD).sort((a,b)=>b.tin-a.tin)[0];
   const barata=deudas.filter(d=>vivaD(d)&&d.tin<2.5)[0];
@@ -1407,7 +1432,7 @@ function calc(){
 const SIMPLE=['p-terreno','p-previos','h-arq','h-ges','h-atec','h-geo','h-pais',
  't-icio','t-conex','t-agua','iva-obra','iva-tec','ratio',
  'base-ej','comp-cap','comp-alq','comp-act','g-piso','g-compra','g-forz','g-ratio',
- 'g-cob','g-rase','g-rase-val','base-tipo','banco-pct','tas-m2','tas-suelo','ltv','plazo','tipo',
+ 'g-cob','g-rase','g-rase-val','base-tipo','banco-pct','tas-m2','tas-suelo','ltv','ed-r','ed-b','venc','tit','plazo','tipo',
  'cr-inicio','cr-ante','cr-proy','cr-lic','cr-obra','cr-ini','cr-ret','cr-lag','cr-ahorro','cr-mensual','amort','c-cuota','c-fondo','c-derrama',
  'c-ibi','c-seg','c-luz','c-agua','c-net','c-man'];
 

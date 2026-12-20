@@ -298,6 +298,7 @@ select:focus{outline:0;border-color:var(--slate)}
 </div>
 
 <!-- ══════ RESUMEN ══════ -->
+<div id="save-err" class="hidden" style="padding:0 var(--pad)"></div>
 <section id="s-resumen" class="on">
   <h2>Dónde está el techo</h2>
   <p class="lede">El banco presta lo menor de tres cosas: el porcentaje que financia del proyecto, lo que soporta vuestra renta, y lo que vale el inmueble tasado. La barra negra marca lo que pide el proyecto.</p>
@@ -778,7 +779,7 @@ select:focus{outline:0;border-color:var(--slate)}
 <div class="ov" id="ov">
   <div class="modal">
     <h3>Conexión con GitHub</h3>
-    <p>El estado se guarda en <span class="num">state.json</span> del repositorio. El token se queda en este navegador.</p>
+    <p>Cada cambio se guarda solo en este navegador. <span class="num">state.json</span> del repositorio es la copia compartida entre dispositivos, y para eso hace falta el token, que nunca sale de aquí.</p>
     <div class="fld"><label for="c-owner">Usuario</label><input id="c-owner" placeholder="trialrafael-sys"></div>
     <div class="fld"><label for="c-repo">Repositorio</label><input id="c-repo" placeholder="Financiamento"></div>
     <div class="fld"><label for="c-token">Token con permiso de escritura</label><input id="c-token" type="password" placeholder="github_pat_…"></div>
@@ -1466,37 +1467,71 @@ function cfgSave(){localStorage.setItem('br26',JSON.stringify({
 E('ov').addEventListener('click',e=>{if(e.target===e.currentTarget)cfgClose()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')cfgClose()});
 
-function stamp(iso){
+function stamp(iso,donde){
   if(!iso)return;
   const d=new Date(iso);
-  E('saved-at').textContent='Guardado '+d.getDate()+' '+MES[d.getMonth()]+' · '+
+  E('saved-at').textContent='Guardado'+(donde?' '+donde:'')+' '+d.getDate()+' '+MES[d.getMonth()]+' · '+
     String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
 }
-async function load(){
-  try{const r=await fetch('state.json?t='+Date.now());
-    if(r.ok){const d=await r.json();
-      if(restore(d.br26||d)){rIngresos();rDeudas();rObra();rCash();rChk();calc();}
-      stamp(d.saved);}
-  }catch(e){}
+/* Guardado local automático: cada cambio queda en este navegador al instante.
+   state.json en GitHub sigue siendo la copia compartida entre dispositivos,
+   pero ya no es la única: si falla el token o la red, nada se pierde. */
+const LKEY='br26-estado';
+function localSave(){
+  try{ localStorage.setItem(LKEY,JSON.stringify({br26:snapshot(),saved:new Date().toISOString()})); }
+  catch(e){}
 }
+function localRead(){
+  try{ return JSON.parse(localStorage.getItem(LKEY)||'null'); }catch(e){ return null; }
+}
+
+async function load(){
+  let remoto=null, local=localRead();
+  try{const r=await fetch('state.json?t='+Date.now());
+    if(r.ok) remoto=await r.json();
+  }catch(e){}
+  /* gana el más reciente de los dos */
+  const tR=remoto&&remoto.saved?Date.parse(remoto.saved):0;
+  const tL=local&&local.saved?Date.parse(local.saved):0;
+  const d=tL>tR?local:(remoto||local);
+  if(d&&restore(d.br26||d)){rIngresos();rDeudas();rObra();rCash();rChk();calc();}
+  if(d&&d.saved) stamp(d.saved, tL>tR?'en este navegador':'en GitHub');
+}
+
 async function save(){
+  localSave();
   const c=cfg();
-  if(!c.owner||!c.repo||!c.token){cfgOpen();return;}
-  const b=E('save');b.dataset.state='busy';b.textContent='Guardando';
+  const b=E('save');
+  if(!c.owner||!c.repo||!c.token){
+    b.dataset.state='ok';b.textContent='Guardado aquí';
+    setTimeout(()=>{b.dataset.state='';b.textContent='Guardar';},2600);
+    cfgOpen();return;
+  }
+  b.dataset.state='busy';b.textContent='Guardando';
+  const api=`https://api.github.com/repos/${c.owner}/${c.repo}/contents/state.json`;
+  const h={Authorization:'token '+c.token,'Content-Type':'application/json'};
   try{
-    const api=`https://api.github.com/repos/${c.owner}/${c.repo}/contents/state.json`;
-    const h={Authorization:'token '+c.token,'Content-Type':'application/json'};
-    let sha=null;
-    try{const r=await fetch(api,{headers:h});if(r.ok)sha=(await r.json()).sha;}catch(e){}
+    let sha=null, est=0;
+    try{const r=await fetch(api,{headers:h}); est=r.status; if(r.ok)sha=(await r.json()).sha;}catch(e){}
     const payload={br26:snapshot(),saved:new Date().toISOString()};
     const body={message:'Plan Casa BR26',branch:c.branch||'main',
       content:btoa(unescape(encodeURIComponent(JSON.stringify(payload,null,2))))};
     if(sha)body.sha=sha;
     const r2=await fetch(api,{method:'PUT',headers:h,body:JSON.stringify(body)});
-    if(!r2.ok)throw new Error(r2.status);
-    b.dataset.state='ok';b.textContent='Guardado';stamp(payload.saved);
-  }catch(e){b.dataset.state='err';b.textContent='No se guardó';}
-  setTimeout(()=>{b.dataset.state='';b.textContent='Guardar';},2600);
+    if(!r2.ok){
+      let msg='';
+      try{ msg=(await r2.json()).message||''; }catch(e){}
+      throw new Error(r2.status+(msg?' · '+msg:''));
+    }
+    b.dataset.state='ok';b.textContent='Guardado';stamp(payload.saved,'en GitHub');
+  }catch(e){
+    b.dataset.state='err';b.textContent='Solo aquí';
+    E('save-err').innerHTML=`<div class="note warn"><b>GitHub rechazó el guardado:</b> ${String(e.message||e)}.
+      Vuestros datos están a salvo en este navegador y se recuperan al volver a abrir.
+      Si el repositorio cambió de nombre o el token caducó, corregidlo en el engranaje.</div>`;
+    E('save-err').classList.remove('hidden');
+  }
+  setTimeout(()=>{b.dataset.state='';b.textContent='Guardar';},3200);
 }
 
 /* selector de mes de inicio del cronograma */
@@ -1510,10 +1545,16 @@ async function save(){
 
 /* ───── arranque ───── */
 seed();rIngresos();rDeudas();rObra();rCash();rChk();
+/* Autoguardado local: en cuanto algo cambia y se asienta, queda grabado. */
+let autoT=null;
+function autoSave(){ clearTimeout(autoT); autoT=setTimeout(localSave,600); }
 document.querySelectorAll('input,select').forEach(el=>{
-  if(el.closest('.modal')||el.closest('.tbl'))return;
+  if(el.closest('.modal'))return;
+  el.addEventListener('input',autoSave);el.addEventListener('change',autoSave);
+  if(el.closest('.tbl'))return;
   el.addEventListener('input',calc);el.addEventListener('change',calc);
 });
+document.addEventListener('click',e=>{ if(e.target.closest('.tbl')||e.target.closest('button')) autoSave(); });
 calc();load();
 </script>
 </body>

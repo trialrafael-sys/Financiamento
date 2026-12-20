@@ -779,13 +779,15 @@ select:focus{outline:0;border-color:var(--slate)}
 <div class="ov" id="ov">
   <div class="modal">
     <h3>Conexión con GitHub</h3>
+    <div id="cfg-test" class="note info" style="margin:10px 0"></div>
     <p>Cada cambio se guarda solo en este navegador. <span class="num">state.json</span> del repositorio es la copia compartida entre dispositivos, y para eso hace falta el token, que nunca sale de aquí.</p>
-    <div class="fld"><label for="c-owner">Usuario</label><input id="c-owner" placeholder="trialrafael-sys"></div>
-    <div class="fld"><label for="c-repo">Repositorio</label><input id="c-repo" placeholder="Financiamento"></div>
+    <div class="fld"><label for="c-owner">Usuario</label><input id="c-owner" placeholder="trialrafael-sys" readonly></div>
+    <div class="fld"><label for="c-repo">Repositorio</label><input id="c-repo" placeholder="Financiamento" readonly></div>
     <div class="fld"><label for="c-token">Token con permiso de escritura</label><input id="c-token" type="password" placeholder="github_pat_…"></div>
     <div class="fld"><label for="c-branch">Rama</label><input id="c-branch" placeholder="main"></div>
     <div class="modal-btns">
       <button class="btn" onclick="cfgClose()">Cancelar</button>
+      <button class="btn" onclick="cfgProbar()">Probar</button>
       <button class="btn btn-pri" onclick="cfgSave()">Guardar conexión</button>
     </div>
   </div>
@@ -1455,7 +1457,19 @@ function restore(s){
     if(el.type==='checkbox')el.checked=v;else el.value=v;});
   return true;
 }
-const cfg=()=>{try{return JSON.parse(localStorage.getItem('br26')||'{}')}catch(e){return{}}};
+/* El dueño y el repositorio salen de la propia dirección de la página, así un
+   cambio de nombre del repositorio no vuelve a romper el guardado. Lo único
+   que hay que escribir a mano es el token. */
+function deLaUrl(){
+  const h=location.hostname.match(/^([^.]+)\.github\.io$/);
+  if(!h)return{};
+  const seg=location.pathname.split('/').filter(Boolean);
+  return {owner:h[1], repo:seg.length?seg[0]:h[1]+'.github.io'};
+}
+const cfg=()=>{try{
+  const g=JSON.parse(localStorage.getItem('br26')||'{}'), u=deLaUrl();
+  return {...g, owner:u.owner||g.owner, repo:u.repo||g.repo};
+}catch(e){return{}}};
 function cfgOpen(){const c=cfg();
   E('c-owner').value=c.owner||'';E('c-repo').value=c.repo||'';
   E('c-token').value=c.token||'';E('c-branch').value=c.branch||'main';
@@ -1463,7 +1477,25 @@ function cfgOpen(){const c=cfg();
 function cfgClose(){E('ov').classList.remove('on')}
 function cfgSave(){localStorage.setItem('br26',JSON.stringify({
   owner:E('c-owner').value.trim(),repo:E('c-repo').value.trim(),
-  token:E('c-token').value.trim(),branch:E('c-branch').value.trim()||'main'}));cfgClose();}
+  token:E('c-token').value.trim(),branch:E('c-branch').value.trim()||'main'}));cfgClose();save();}
+
+/* Comprueba el token contra el repositorio y dice qué falla, sin rodeos. */
+async function cfgProbar(){
+  const o=E('cfg-test'); o.textContent='Probando…';
+  const c={owner:E('c-owner').value.trim(),repo:E('c-repo').value.trim(),token:E('c-token').value.trim()};
+  if(!c.token){o.innerHTML='<b>Falta el token.</b> Sin él la página puede leer, pero no escribir.';return;}
+  try{
+    const r=await fetch(`https://api.github.com/repos/${c.owner}/${c.repo}`,
+      {headers:{Authorization:'token '+c.token}});
+    if(r.status===401){o.innerHTML='<b>Token caducado o mal copiado (401).</b> Hay que generar uno nuevo en GitHub.';return;}
+    if(r.status===404){o.innerHTML=`<b>No encuentra ${c.owner}/${c.repo} (404).</b> O el nombre no es ese, o el token no tiene ese repositorio en su alcance.`;return;}
+    if(!r.ok){o.innerHTML=`<b>GitHub responde ${r.status}.</b>`;return;}
+    const d=await r.json();
+    if(!d.permissions||!d.permissions.push){
+      o.innerHTML='<b>El token lee pero no escribe.</b> Le falta el permiso <span class="num">Contents: Read and write</span>.';return;}
+    o.innerHTML='<b style="color:var(--moss)">Todo correcto.</b> Puede guardar en '+d.full_name+'.';
+  }catch(e){ o.innerHTML='<b>No se pudo contactar con GitHub.</b> '+String(e.message||e); }
+}
 E('ov').addEventListener('click',e=>{if(e.target===e.currentTarget)cfgClose()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')cfgClose()});
 

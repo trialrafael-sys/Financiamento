@@ -115,6 +115,10 @@ input[type=range]{flex:1;min-width:70px;max-width:190px;accent-color:var(--ink);
 .n-in{font-family:var(--mono);font-size:13.5px;font-variant-numeric:tabular-nums;
   width:102px;text-align:right;padding:5px 8px;border:1px solid var(--rule-2);
   border-radius:4px;background:var(--surface);color:var(--ink)}
+.mini-in{width:92px;text-align:right;font:inherit;font-family:var(--mono);font-size:12.5px;padding:4px 6px;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--moss)}
+.mini-in:hover{border-color:var(--line)}
+.mini-in:focus{border-color:var(--ink-3);background:#fff;outline:none}
+.mini-in::placeholder{color:var(--ink-3);opacity:.55}
 .n-in:focus{outline:0;border-color:var(--slate);box-shadow:0 0 0 2px var(--slate-bg)}
 .n-in:hover{border-color:var(--ink-3)}
 .t-in{font:400 13.5px var(--sans);width:100%;padding:5px 8px;border:1px solid var(--rule-2);
@@ -665,6 +669,8 @@ select:focus{outline:0;border-color:var(--slate)}
       <input type="range" id="cr-proy" min="2" max="8" step="1" value="3"><span class="pct" id="cr-proy-o">3 m</span></div>
     <div class="r"><div class="r-l">Espera de la licencia<small>Arbúcies: contad entre 4 y 8 meses desde la solicitud.</small></div>
       <input type="range" id="cr-lic" min="2" max="12" step="1" value="6"><span class="pct" id="cr-lic-o">6 m</span></div>
+    <div class="r"><div class="r-l">Espera antes de arrancar la obra<small id="cr-esp-n">—</small></div>
+      <input type="range" id="cr-espera" min="0" max="24" step="1" value="0"><span class="pct" id="cr-espera-o">0 m</span></div>
     <div class="r"><div class="r-l">Duración de la obra<small>El presupuesto estima 12 meses desde la licencia.</small></div>
       <input type="range" id="cr-obra" min="8" max="24" step="1" value="12"><span class="pct" id="cr-obra-o">12 m</span></div>
     <div class="r total"><div class="r-l">De la firma del encargo a la casa terminada</div><div class="r-v" id="cr-total">—</div></div>
@@ -804,7 +810,7 @@ function irpfAhorro(b){const t=[[6000,.19],[44000,.21],[150000,.23],[100000,.27]
   let r=0,x=b;for(const[l,p]of t){const q=Math.min(x,l);if(q<=0)break;r+=q*p;x-=q;}return r;}
 
 /* ───── estado ───── */
-let ejercicios=[],deudas=[],obra=[],cash=[],chk={},nid=1;
+let ejercicios=[],deudas=[],obra=[],cash=[],chk={},nid=1,extraMes={};
 
 function seed(){
   // Cifras tomadas de los Modelo 100 presentados. act y alq son rendimiento neto declarado.
@@ -965,6 +971,11 @@ function rCash(){
       <td class="ar num" style="color:var(--ink-3)">${eur(ac)}</td>
       <td><button class="x" onclick="dCash(${c.id})" aria-label="Quitar">×</button></td>
     </tr>`;}).join(''):'<tr><td colspan="5" style="color:var(--ink-3);padding:14px 9px;font-size:12.5px">Sin entradas registradas.</td></tr>';
+}
+function uExtra(k,v){
+  const n=+v||0;
+  if(n) extraMes[k]=n; else delete extraMes[k];
+  calc();
 }
 function addCash(){cash.push({id:nid++,f:'2028-06',n:'',v:0});rCash();calc();}
 function dCash(id){cash=cash.filter(c=>c.id!==id);rCash();calc();}
@@ -1204,10 +1215,15 @@ function calc(){
   const crIni=E('cr-inicio').value||'2027-01';
   const mAnte=+E('cr-ante').value, mProy=+E('cr-proy').value;
   const mLic=+E('cr-lic').value, mObra=+E('cr-obra').value;
+  const mEsp=+E('cr-espera').value;
   const pIni=+E('cr-ini').value/100, pRet=+E('cr-ret').value/100, lag=+E('cr-lag').value;
   const ahIni=+E('cr-ahorro').value, ahMes=+E('cr-mensual').value;
   E('cr-ante-o').textContent=mAnte+' m'; E('cr-proy-o').textContent=mProy+' m';
   E('cr-lic-o').textContent=mLic+' m';   E('cr-obra-o').textContent=mObra+' m';
+  E('cr-espera-o').textContent=mEsp+' m';
+  E('cr-esp-n').innerHTML = mEsp===0
+    ? 'La obra arranca en cuanto llega la licencia. Esperar aquí da meses de ahorro antes del primer pago grande.'
+    : `${mEsp} meses más de ahorro antes del primer pago de obra. <span style="color:var(--teja)">Ojo: la licencia caduca si no se empieza dentro del plazo que marque el ayuntamiento, normalmente un año prorrogable.</span>`;
   E('cr-ini-o').textContent=E('cr-ini').value+'%';
   E('cr-ini-n').textContent=terreno>0
     ?`El terreno vale ${eurK(terreno)}, el ${Math.round(terreno/Math.max(1,VF)*100)}% de la tasación: ese es el suelo que el banco ya tiene en garantía al firmar.`
@@ -1217,7 +1233,7 @@ function calc(){
 
   /* hitos, en meses desde el encargo */
   const T_ENC=0, T_ANTE=mAnte, T_VIS=mAnte+mProy, T_SOL=T_VIS,
-        T_LIC=T_VIS+mLic, T_OBRA0=T_LIC+1, T_FIN=T_OBRA0+mObra-1, T_CERT=T_FIN+1;
+        T_LIC=T_VIS+mLic, T_OBRA0=T_LIC+1+mEsp, T_FIN=T_OBRA0+mObra-1, T_CERT=T_FIN+1;
   const TOTAL_M=T_CERT+1;
   E('cr-total').textContent=TOTAL_M+' meses · '+(TOTAL_M/12).toFixed(1)+' años';
 
@@ -1273,6 +1289,11 @@ function calc(){
   const idx=f=>{const[y,m]=f.split('-').map(Number); return (y-y0)*12+(m-m0);};
   const extras={};
   cash.forEach(c=>{ const i=idx(c.f); if(i>=0&&i<TOTAL_M) extras[i]=(extras[i]||0)+(+c.v||0); });
+  /* Ingresos escritos directamente en la fila del mes, por si hay algo
+     previsto que no merece una línea con nombre arriba. */
+  const clave=m=>{ let y=y0, mm=m0+m; y+=Math.floor((mm-1)/12); mm=((mm-1)%12)+1;
+    return y+'-'+String(mm).padStart(2,'0'); };
+  for(let m=0;m<TOTAL_M;m++){ const v=+extraMes[clave(m)]||0; if(v) extras[m]=(extras[m]||0)+v; }
 
   /* recorrido mes a mes */
   let caja=ahIni, peor=Infinity, peorM=0, filas=[], recAcum=ahIni, recEnPeor=ahIni;
@@ -1293,7 +1314,7 @@ function calc(){
     neta += pg.v - dp - ex; if(neta>netaMax){ netaMax=neta; netaMaxM=m; }
     if(expo>expoMax){ expoMax=expo; expoMaxM=m; }
     if(caja<peor){ peor=caja; peorM=m; recEnPeor=recAcum; }
-    if(pg.v>0||dp>0||ex>ahMes) filas.push({m,txt:pg.txt.join(' · '),pago:pg.v,disp:dp,extra:ex,caja,expo});
+    filas.push({m,txt:pg.txt.join(' · '),pago:pg.v,disp:dp,extra:ex,caja,expo});
   }
 
   const fmtM=m=>{ let y=y0, mm=m0+m; y+=Math.floor((mm-1)/12); mm=((mm-1)%12)+1;
@@ -1303,7 +1324,9 @@ function calc(){
       <td style="font-size:12.5px;color:var(--ink-2)">${f.txt||'—'}</td>
       <td class="ar num" style="color:var(--deep)">${f.pago>0?'− '+eurK(f.pago):'—'}</td>
       <td class="ar num" style="color:var(--moss)">${f.disp>0?'+ '+eurK(f.disp):'—'}</td>
-      <td class="ar num" style="color:var(--ink-3)">${f.extra>0?'+ '+eurK(f.extra):'—'}</td>
+      <td class="ar"><input class="mini-in" type="number" step="1000" value="${extraMes[clave(f.m)]||''}"
+          placeholder="${f.extra>0?eurK(f.extra):'—'}"
+          onchange="uExtra('${clave(f.m)}',this.value)"></td>
       <td class="ar num" style="font-weight:500;color:${f.caja<0?'var(--deep)':'var(--ink)'}">${eurK(f.caja)}</td>
       <td class="ar num" style="color:var(--ink-2)">${eurK(f.expo)}</td>
     </tr>`).join('');
@@ -1438,17 +1461,18 @@ const SIMPLE=['p-terreno','p-previos','h-arq','h-ges','h-atec','h-geo','h-pais',
  't-icio','t-conex','t-agua','iva-obra','iva-tec','ratio',
  'base-ej','comp-cap','comp-alq','comp-act','g-piso','g-compra','g-forz','g-ratio',
  'g-cob','g-rase','g-rase-val','base-tipo','banco-pct','tas-m2','tas-suelo','ltv','ed-r','ed-b','venc','tit','plazo','tipo',
- 'cr-inicio','cr-fase','cr-ante','cr-proy','cr-lic','cr-obra','cr-ini','cr-ret','cr-lag','cr-ahorro','cr-mensual','amort','c-cuota','c-fondo','c-derrama',
+ 'cr-inicio','cr-fase','cr-ante','cr-espera','cr-proy','cr-lic','cr-obra','cr-ini','cr-ret','cr-lag','cr-ahorro','cr-mensual','amort','c-cuota','c-fondo','c-derrama',
  'c-ibi','c-seg','c-luz','c-agua','c-net','c-man'];
 
 function snapshot(){
-  const s={v:4,ejercicios,deudas,obra,cash,chk,nid,campos:{}};
+  const s={v:5,ejercicios,deudas,obra,cash,chk,nid,extraMes,campos:{}};
   SIMPLE.forEach(id=>{const el=E(id);if(el)s.campos[id]=el.type==='checkbox'?el.checked:el.value;});
   return s;
 }
 function restore(s){
-  if(!s||s.v!==4)return false;
+  if(!s||s.v!==5)return false;
   if(Array.isArray(s.ejercicios))ejercicios=s.ejercicios;
+  extraMes=s.extraMes||{};
   if(Array.isArray(s.deudas))deudas=s.deudas;
   if(Array.isArray(s.obra))obra=s.obra;
   if(Array.isArray(s.cash))cash=s.cash;

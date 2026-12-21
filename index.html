@@ -649,7 +649,8 @@ select:focus{outline:0;border-color:var(--slate)}
 <!-- ══════ CAJA ══════ -->
 <section id="s-caja">
   <h2>Cronograma de caja</h2>
-  <p class="lede">Los honorarios no salen de golpe: el anteproyecto al encargar, el proyecto en dos pagos, y la dirección de obra fraccionada a lo largo de los doce meses de ejecución. Esto reparte cada pago en el mes que toca y dice cuánto hay que tener disponible en cada momento.</p>
+  <p class="lede">Los honorarios no salen de golpe. El apartado 7 del presupuesto reparte cada partida en un momento distinto, y el calendario los coloca donde tocan.</p>
+  <div class="note info"><b>Gestión no es dirección de obra.</b> La gestión son los trámites —licencias, visados, papeleo— y se cobra entera antes de empezar: mitad al aceptar el anteproyecto y mitad al aceptar el presupuesto definitivo de la obra. Lo que sí va durante la ejecución es la dirección de obra (30% de los honorarios) y el arquitecto técnico, fraccionados según el planning. Son 43.842 € con IVA repartidos entre los meses de obra.</div>
 
   <h3>Calendario del proyecto</h3>
   <div class="panel">
@@ -1252,10 +1253,10 @@ function calc(){
     (pagos[m]=pagos[m]||{txt:[],v:0}); pagos[m].txt.push(txt); pagos[m].v+=imp; };
 
   add(T_ENC,  'Encargo · anteproyecto 10%',        hArqT*0.10*IVAT + hOpt*IVAT);
-  add(T_ANTE, 'Anteproyecto aceptado · proyecto 30% y gestión 50%', hArqT*0.30*IVAT + gestT*0.5*IVAT);
-  add(T_VIS,  'Visado del ejecutivo · proyecto 30%', hArqT*0.30*IVAT);
+  add(T_ANTE, 'Anteproyecto aceptado · mitad del proyecto y mitad de la gestión', hArqT*0.30*IVAT + gestT*0.5*IVAT);
+  add(T_VIS,  'Visado del ejecutivo · segunda mitad del proyecto', hArqT*0.30*IVAT);
   add(T_SOL,  'Solicitud de licencia · tasa e ICIO', TASA_LIC+icio);
-  add(T_LIC,  'Licencia · presupuesto aceptado, gestión 50%', gestT*0.5*IVAT);
+  add(T_LIC,  'Presupuesto de obra aceptado · resto de la gestión', gestT*0.5*IVAT);
   add(T_CERT, 'Conexión de alcantarillado',          (conex+agua)*(1+ivaO/100));
 
   /* obra: curva S sobre PEM + IVA, con dirección de obra y arquitecto técnico prorrateados */
@@ -1268,7 +1269,7 @@ function calc(){
   const obraTot=PEM*(1+ivaO/100);
   const doMes=(hArqT*0.30+atecT)*IVAT/mObra;
   for(let i=0;i<mObra;i++){
-    add(T_OBRA0+i, i===0?'Inicio de obra · 1ª certificación':'Certificación de obra '+(i+1),
+    add(T_OBRA0+i, i===0?'Inicio de obra · 1ª certificación, dirección de obra y aparejador':'Certificación '+(i+1)+' · dirección de obra y aparejador',
         obraTot*pesos[i]/sw + doMes);
   }
 
